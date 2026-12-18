@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EG Tech | Tecnologia sob meedida</title>
+  <meta name="description" content="A EG Tech desenvolve sistemas personalizados, dashboards, automações, integrações e ERP com NF-e, e faz a gestão de tráfego pago no Google Ads e no Meta Ads. Piracicaba, SP, com atendimento remoto em todo o Brasil.">
+  <meta name="theme-color" content="#04293a">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="EG Tech">
+  <meta property="og:title" content="Tecnologia sob medida para sua empresa">
+  <meta property="og:description" content="Sistemas, dashboards, automações e gestão de tráfego pago. Abra, mexa e veja funcionando.">
+  <meta property="og:image" content="assets/img/compartilhar.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/google-sans-flex-titulos.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/google-sans-flex-texto.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/site.css">
+  <noscript><style>.etapas, .cenarios, #int-seguir, .abre-menu { display: none !important; }</style></noscript>
+  <script>
+    /* Antes de pintar a página: é época de festas? O navegador desenha em 3D?
+       As festas aparecem sozinhas de 1º de dezembro de 2026 a 6 de janeiro de 2027.
+       Para ver fora de época, abra o site com ?festas=1 no endereço. */
+    (function (raiz) {
+      var hoje, fechada = false, fora = /[?&]festas=1/.test(location.search);
+      try { hoje = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+      catch (e) { hoje = new Date().toISOString().slice(0, 10); }
+      try { fechada = sessionStorage.getItem('egtech-festas-2026-dismissed') === '1'; } catch (e) {}
+      if (fora || (hoje >= '2026-12-01' && hoje <= '2027-01-06')) {
+        raiz.classList.add('epoca-de-festas');
+        if (fora || !fechada) { raiz.classList.add('com-arvore'); raiz.dataset.tema = 'escuro'; }
+      }
+      try { if (!/[?&]3d=nao/.test(location.search) && document.createElement('canvas').getContext('webgl2')) raiz.classList.add('com-3d'); } catch (e) {}
+    })(document.documentElement);
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "name": "EG Tech",
+    "slogan": "Tecnologia sob medida",
+    "description": "Sistemas personalizados, dashboards, automação, integração de sistemas e gestão de tráfego pago.",
+    "address": { "@type": "PostalAddress", "addressLocality": "Piracicaba", "addressRegion": "SP", "addressCountry": "BR" },
+    "areaServed": "BR",
+    "sameAs": ["https://www.instagram.com/egtech.br/"]
+  }
+  </script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+
+<canvas id="tela" aria-hidden="true"></canvas>
+<div id="rotulos" aria-hidden="true"></div>
+<div id="dica" aria-hidden="true" hidden></div>
+
+<header class="topo">
+  <a class="logo" href="#inicio" aria-label="EG Tech, início"><svg viewBox="40 40 1664 312" role="img" aria-hidden="true"><path fill="var(--logo-a)" d="M436.6 40L222 40C199.58 40 172.44 54.9 155.5 70C136.96 86.53 127.92 105.52 118.6 127L40 308L165 308C193.81 301.66 221.95 277.66 245.5 256L126.2 256L150.6 202L270.6 202L313.6 153L171.4 153L177.6 138C185.79 119.14 197.55 95 224 95L377.5 94L405 76Z"/><path fill="var(--logo-b)" d="M605.4 84L442 84C410.89 84 371.32 110.14 352 133L267 233.4C249.92 253.61 197.84 303.4 165 308L222 308C273.84 308 308.64 262.33 305.6 266L392.6 161C401.8 149.89 424.5 136.91 440 136.6L580 134ZM583.6 185L430 185C424.16 185 414.51 187.89 411.6 191.2L370 239L505.6 238L494.6 265C487.12 285.46 471.78 297 449 297L299.6 297L255 352L451 352C483.26 352 509.86 338.57 530 314.4C538.73 303.93 545.03 290.5 549.6 278Z"/><g transform="translate(-46 49)"><path fill="var(--logo-a)" d="M729.5 69L875 69L875 99.6L765.5 99.6L765.5 129L861 129L861 159L765.5 159L765.5 194.2L876 194.2L876 225L729.5 225ZM1063 98.4C1047.3 76.34 1012.8 66.2 986 66.2C937.78 66.2 891.2 94.52 891.2 147C891.2 198.83 935.1 228 984 228C997.67 228 1027.53 222.33 1038 212.4L1040.6 225L1069 225L1069 133L985.6 133L985.6 163L1033.4 163L1033.4 180.6C1021.54 190.42 1002.68 197.4 987 197.4C956.39 197.4 927.6 178.36 927.6 147C927.6 115.38 956.5 96.6 988 96.6C1003.21 96.6 1025.26 104.36 1035.6 117Z"/><path fill="var(--logo-b)" d="M1091 69L1236 69L1236 99.6L1181 99.6L1181 225L1145 225L1145 99.6L1091 99.6ZM1255 69L1392 69L1392 99.6L1290 99.6L1290 129L1378 129L1378 159L1290 159L1290 194.2L1393 194.2L1393 225L1255 225ZM1577.6 100.4C1558.92 75.66 1528.87 66.2 1499 66.2C1451.87 66.2 1405.2 95.53 1405.2 147C1405.2 198.66 1450.42 228 1499 228C1528.65 228 1560.24 216.41 1578 191.4L1549.4 173C1540.32 188.45 1514.9 197.6 1499 197.6C1471.35 197.6 1441.2 177.2 1441.2 147C1441.2 118.12 1468.85 96.4 1499 96.4C1519.49 96.4 1536.08 103.72 1549.4 119ZM1594 69L1629 69L1629 129.4L1714 129.4L1714 69L1750 69L1750 225L1714 225L1714 161L1629 161L1629 225L1594 225Z"/></g></svg></a>
+  <nav id="menu" aria-label="Principal">
+    <a href="#projetos">Sistemas</a>
+    <a href="#servicos">Soluções</a>
+    <a href="#integracoes">Integrações</a>
+    <a href="#marketing">Tráfego pago</a>
+    <a href="#sobre">Como trabalhamos</a>
+    <a class="botao" href="#orcamento">Pedir orçamento</a>
+  </nav>
+  <button class="abre-menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<main id="conteudo">
+
+  <section class="painel abertura" id="inicio" data-cena="abertura" data-tema="claro">
+    <div class="palco" aria-hidden="true"><img class="so-arvore" src="assets/img/cenas/natal.webp" alt="" loading="lazy" width="1200" height="1200"><img class="sem-arvore" src="assets/img/cenas/marca.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="texto">
+      <h1>Tecnologia sob medida para <span class="so-leitor">sua empresa</span></h1>
+      <div class="nome">
+        <label class="so-leitor" for="nome-empresa">Nome da sua empresa</label>
+        <input id="nome-empresa" type="text" placeholder="sua empresa" maxlength="30" autocomplete="organization" spellcheck="false" enterkeyhint="done">
+      </div>
+      <p class="ajuda" id="ajuda-nome">Escreva o nome da sua empresa e veja o letreiro se formar.</p>
+      <p class="lide">A EG Tech desenvolve sistemas, dashboards e automações, e cuida do tráfego pago que leva clientes até você.</p>
+      <p class="acoes"><a class="botao" href="#orcamento">Pedir orçamento</a> <a class="botao leve" href="#projetos">Ver os sistemas</a></p>
+    </div>
+    <aside class="festas" id="festas" aria-labelledby="festas-titulo">
+      <div class="recado">
+        <p class="titulo" id="festas-titulo">Boas festas e um novo ano de inovação.</p>
+        <p>A EG Tech deseja a todos um Natal de paz e um 2027 de crescimento, novas oportunidades e grandes realizações.</p>
+      </div>
+      <button type="button" class="ligacao" id="arvore">Desmontar a árvore</button>
+    </aside>
+  </section>
+
+  <div id="projetos" class="sistemas">
+    <section class="painel chegada" data-cena="comercial" data-tema="claro">
+      <div class="palco" aria-hidden="true"></div>
+      <div class="texto">
+        <h2>Quatro sistemas para abrir e mexer agora</h2>
+        <div class="dupla">
+          <p>São demonstrações da EG Tech. Funcionam de verdade, com dados fictícios: dá para filtrar, cadastrar, concluir ordens e exportar. No seu projeto, tudo é adaptado aos processos da sua empresa.</p>
+          <p>Os objetos em 3D usam esses mesmos dados. Neste gráfico estão as 8.600 vendas que o EG Commerce simula em 2026, por hora e por mês.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="painel sistema" id="comercial" data-cena="comercial" data-tema="claro" aria-labelledby="t-comercial">
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/comercial.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="texto">
+        <h3 id="t-comercial">Vendi bem ou só vendi muito?</h3>
+        <p>O EG Commerce mostra rentabilidade, metas de faturamento, produtos, setores e formas de pagamento.</p>
+        <div class="so-3d">
+          <div class="opcoes" role="group" aria-label="Reorganizar as vendas">
+            <button type="button" aria-pressed="true" data-visao="hora">Por hora</button>
+            <button type="button" aria-pressed="false" data-visao="dia">Por dia</button>
+            <button type="button" aria-pressed="false" data-visao="pagamento">Por pagamento</button>
+          </div>
+        </div>
+        <p class="resposta" id="r-comercial" aria-live="polite">Às 18h saem 1.321 vendas, quase o dobro de qualquer outra hora.</p>
+        <a class="abrir" href="demonstracoes/comercial.html" data-abrir="comercial" data-nome="EG Commerce"><img src="assets/img/comercial.webp" width="800" height="456" alt="Tela do EG Commerce com faturamento, vendas, ticket médio, margem e a evolução de dezembro" loading="lazy"><span class="rotulo"><span class="botao">Usar o EG Commerce</span><small>Demonstração com dados fictícios</small></span></a>
+      </div>
+    </section>
+
+    <section class="painel sistema direita" id="estoque" data-cena="estoque" data-tema="ciano" aria-labelledby="t-estoque">
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/estoque.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="texto">
+        <h3 id="t-estoque">O que vai faltar antes de faltar?</h3>
+        <p>O EG Inventory registra entradas e saídas, classifica os materiais pela curva ABC e avisa quando o saldo chega ao mínimo.</p>
+        <p class="resposta" id="r-estoque" aria-live="polite">Seis dos 24 materiais estão abaixo do mínimo. O rolamento tem 1 unidade e deveria ter 8.</p>
+        <p class="so-3d"><button type="button" class="botao leve" id="repor">Repor os seis materiais</button></p>
+        <a class="abrir" href="demonstracoes/estoque.html" data-abrir="estoque" data-nome="EG Inventory"><img src="assets/img/estoque.webp" width="800" height="456" alt="Tela do EG Inventory com valor em estoque, itens críticos e entradas e saídas por dia" loading="lazy"><span class="rotulo"><span class="botao">Usar o EG Inventory</span><small>Demonstração com dados fictícios</small></span></a>
+      </div>
+    </section>
+
+    <section class="painel sistema" id="manutencao" data-cena="manutencao" data-tema="escuro" aria-labelledby="t-manutencao">
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/manutencao.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="texto">
+        <h3 id="t-manutencao">Qual máquina está me parando?</h3>
+        <p>O EG Maintenance registra paradas e preventivas e calcula disponibilidade, MTTR e reincidências.</p>
+        <p class="resposta">De 1 a 14 de dezembro, a Linha C parou 442 minutos: 47% de todo o tempo perdido.</p>
+        <div class="diario" id="diario" aria-hidden="true">
+          <p id="diario-agora">As 22 paradas do período, na ordem em que aconteceram.</p>
+          <dl><div><dt>Linha A</dt><dd data-linha="0">267 min</dd></div><div><dt>Linha B</dt><dd data-linha="1">235 min</dd></div><div><dt>Linha C</dt><dd data-linha="2">442 min</dd></div></dl>
+        </div>
+        <a class="abrir" href="demonstracoes/manutencao.html" data-abrir="manutencao" data-nome="EG Maintenance"><img src="assets/img/manutencao.webp" width="800" height="456" alt="Tela do EG Maintenance com disponibilidade, tempo parado e o mapa de paradas por máquina" loading="lazy"><span class="rotulo"><span class="botao">Usar o EG Maintenance</span><small>Demonstração com dados fictícios</small></span></a>
+      </div>
+    </section>
+
+    <section class="painel sistema direita" id="campanhas" data-cena="marketing" data-tema="claro" aria-labelledby="t-marketing">
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/marketing.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="texto">
+        <h3 id="t-marketing">O anúncio se pagou?</h3>
+        <p>O EG Marketing acompanha investimento, conversões e ROAS das campanhas no Google Ads e no Meta Ads.</p>
+        <p class="resposta">De 1 a 14 de dezembro, cada real investido voltou como R$ 4,94 de receita. <span class="so-3d">Na balança, cada moeda vale R$ 100.</span></p>
+        <a class="abrir" href="demonstracoes/marketing.html" data-abrir="marketing" data-nome="EG Marketing"><img src="assets/img/marketing.webp" width="800" height="456" alt="Tela do EG Marketing com investimento, receita atribuída, ROAS e evolução das campanhas" loading="lazy"><span class="rotulo"><span class="botao">Usar o EG Marketing</span><small>Demonstração com dados fictícios</small></span></a>
+      </div>
+    </section>
+  </div>
+
+  <section class="painel solucoes" id="servicos" data-cena="solucoes" data-tema="ciano">
+    <div class="palco" aria-hidden="true"></div>
+    <div class="texto">
+      <h2>Reconhece alguma dessas situações?</h2>
+      <ul class="apertos" id="apertos">
+        <li class="ativa" data-icone="sistema"><p class="aperto">A equipe trabalha do jeito que o sistema manda.</p><div class="saida"><h3>Sistemas personalizados</h3><p>Softwares desenvolvidos conforme os processos e as necessidades da sua empresa.</p></div></li>
+        <li data-icone="painel"><p class="aperto">Os números existem, mas ninguém acha na hora de decidir.</p><div class="saida"><h3>Dashboards e indicadores</h3><p>As informações organizadas e só os indicadores que realmente importam na tela.</p></div></li>
+        <li data-icone="robo"><p class="aperto">Alguém digita a mesma informação em três lugares.</p><div class="saida"><h3>Automação de processos</h3><p>Menos tarefas repetitivas e rotinas padronizadas para ganhar produtividade.</p></div></li>
+        <li data-icone="elos"><p class="aperto">O ERP diz uma coisa e a planilha diz outra.</p><div class="saida"><h3>Integração de sistemas</h3><p>Fontes de dados e plataformas conectadas, conforme as possibilidades técnicas de cada uma. <a href="#integracoes">Ver como funciona</a></p></div></li>
+        <li data-icone="codigo"><p class="aperto">A peça acabou e só descobriram na hora de usar.</p><div class="saida"><h3>Gestão de estoque</h3><p>Movimentações, históricos e identificação por código de barras.</p></div></li>
+        <li data-icone="fabrica"><p class="aperto">A máquina parou de novo e ninguém anotou o motivo.</p><div class="saida"><h3>Soluções industriais</h3><p>Ferramentas para gestão de manutenção, indicadores e controle de paradas.</p></div></li>
+        <li data-icone="nota"><p class="aperto">Venda num sistema, financeiro em outro, nota fiscal num terceiro.</p><div class="saida"><h3>ERP personalizado e NF-e</h3><p>Vendas, orçamentos, cadastros e financeiro no mesmo lugar, com emissão de NF-e e as funções que a sua empresa usa. <a href="#orcamento" data-servico="ERP personalizado e NF-e">Pedir orçamento de ERP</a></p></div></li>
+        <li data-icone="megafone"><p class="aperto">O anúncio roda todo mês e ninguém sabe o que ele trouxe.</p><div class="saida"><h3>Tráfego pago</h3><p>Planejamento e gestão de campanhas no Google Ads e no Meta Ads, com conversões, investimento e desempenho acompanhados. <a href="#marketing">Ver como funciona</a></p></div></li>
+        <li data-icone="balao"><p class="aperto">A situação da sua empresa não está nesta lista.</p><div class="saida"><h3>Conte a sua</h3><p>Escreva como funciona hoje e o que você precisa resolver. <a href="#orcamento" data-servico="Outro / ainda não sei">Escrever para a EG Tech</a></p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="painel integracoes" id="integracoes" data-cena="integracao" data-tema="claro">
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/integracao.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="texto">
+      <h2 id="int-titulo">A mesma venda, escrita de três jeitos</h2>
+      <p>Caixa, ERP e planilha raramente falam a mesma língua. A integração organiza, valida e processa até sobrar uma informação só, pronta para virar painel.</p>
+    </div>
+    <div class="oficina" id="oficina">
+      <div class="controles">
+        <ol class="opcoes etapas" aria-label="Etapas da integração">
+          <li><button type="button" aria-current="step" data-etapa="0">Como chega</button></li>
+          <li><button type="button" data-etapa="1">Organizar</button></li>
+          <li><button type="button" data-etapa="2">Validar</button></li>
+          <li><button type="button" data-etapa="3">Processar</button></li>
+        </ol>
+        <div class="cenarios" role="group" aria-label="Exemplo">
+          <button type="button" aria-pressed="true" data-cenario="0">Comercial</button>
+          <button type="button" aria-pressed="false" data-cenario="1">Estoque</button>
+          <button type="button" aria-pressed="false" data-cenario="2">Industrial</button>
+        </div>
+      </div>
+      <div class="registros" id="registros" role="table" aria-label="Registros de exemplo"><div class="cab" role="row"><span role="columnheader">Fonte</span><span role="columnheader">Data</span><span role="columnheader">Produto</span><span role="columnheader">Qtd.</span><span role="columnheader">Valor</span><span role="columnheader">Pagamento</span></div><div class="reg" role="row" data-fonte="Caixa"><span role="cell">Caixa</span><span role="cell">12/12/26 18:04</span><span role="cell">RACAO PREMIUM 15KG</span><span role="cell">2</span><span role="cell">259,80</span><span role="cell">PIX</span></div><div class="reg" role="row" data-fonte="ERP"><span role="cell">ERP</span><span role="cell">2026-12-12</span><span role="cell">Ração Premium</span><span role="cell">2.000</span><span role="cell">259.80</span><span role="cell">01-PIX</span></div><div class="reg" role="row" data-fonte="Planilha"><span role="cell">Planilha</span><span role="cell">12 dez</span><span role="cell">ração prem.</span><span role="cell">2 un</span><span role="cell">R$ 259,8</span><span role="cell">pix</span></div><div class="reg" role="row" data-fonte="Caixa"><span role="cell">Caixa</span><span role="cell">12/12/26 18:21</span><span role="cell">COLEIRA M</span><span role="cell">1</span><span role="cell">49,90</span><span role="cell">CRED</span></div><div class="reg" role="row" data-fonte="Planilha"><span role="cell">Planilha</span><span role="cell">13/12</span><span role="cell">shampoo</span><span role="cell">3</span><span role="cell">97,50</span><span role="cell">debito</span></div><div class="reg" role="row" data-fonte="ERP"><span role="cell">ERP</span><span role="cell">2026-12-13</span><span role="cell">Tapete Higiênico</span><span role="cell">1.000</span><span role="cell">69.90</span><span role="cell">03-DINH</span></div><div class="reg" role="row" data-fonte="Planilha"><span role="cell">Planilha</span><span role="cell">31/02</span><span role="cell">petisco</span><span role="cell">4</span><span role="cell">99,60</span><span role="cell">pix</span></div></div>
+      <div class="leitura">
+        <div aria-live="polite">
+          <h3 id="int-nome">Como chega</h3>
+          <p id="int-texto">Sete linhas, três fontes e nenhum padrão. Três delas são a mesma venda.</p>
+        </div>
+        <button type="button" class="botao" id="int-seguir">Organizar</button>
+        <div id="int-resultado" hidden></div>
+      </div>
+      <p class="miudo">Exemplo conceitual, sem nenhum sistema conectado. Antes de definir uma integração, avaliamos os formatos de dados, as permissões e as interfaces disponíveis.</p>
+    </div>
+  </section>
+
+  <section class="painel trafego" id="marketing" data-cena="trafego" data-tema="escuro">
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/trafego.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="texto">
+      <div class="bloco">
+        <h2>Anúncio medido até a venda</h2>
+        <p>Gestão de tráfego pago para empresas que querem atrair clientes, gerar oportunidades e acompanhar o retorno do que investem em publicidade.</p>
+        <p class="resposta">De cada 8.600 impressões saem 397 cliques, 58 leads e 16 vendas.</p>
+        <p class="miudo">É a proporção do EG Marketing de 1 a 14 de dezembro. Os números são fictícios e não são promessa de resultado.</p>
+      </div>
+      <div class="bloco canais">
+        <div><h3>Google Ads</h3><p>Campanhas de pesquisa para aparecer a quem já procura o seu produto ou serviço.</p></div>
+        <div><h3>Meta Ads</h3><p>Campanhas no Instagram e no Facebook, com segmentação de públicos e testes de anúncios.</p></div>
+        <div><h3>Medição</h3><p>Investimento, cliques, leads, conversões e custo por resultado, conforme o rastreamento disponível.</p></div>
+      </div>
+      <div class="bloco">
+        <p>O trabalho começa por um diagnóstico, passa pelo planejamento e pela gestão das campanhas e segue com otimização e relatórios. Atendemos negócios locais, prestadores de serviços e empresas de diferentes segmentos. A verba dos anúncios é separada da gestão, e os resultados variam conforme mercado, oferta e investimento.</p>
+        <p class="acoes"><a class="botao" href="#orcamento" data-servico="Tráfego pago">Pedir análise de tráfego</a></p>
+      </div>
+    </div>
+  </section>
+
+  <div id="sobre">
+    <section class="painel passo" data-cena="encaixe" data-tema="ciano">
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/encaixe.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="texto">
+        <h2>Primeiro o encaixe, depois a peça</h2>
+        <p>A EG Tech é uma marca de soluções tecnológicas e performance digital. Trabalhamos com sistemas personalizados, automação, inteligência de dados e tráfego pago.</p>
+        <p>Acreditamos que a tecnologia é que deve se adaptar ao negócio. Por isso, entendemos a sua necessidade antes de propor a solução.</p>
+        <h3 id="processo">1. Diagnóstico</h3>
+        <p>Conhecemos os processos da sua empresa e identificamos o que pode melhorar.</p>
+      </div>
+    </section>
+    <section class="painel passo direita" data-cena="encaixe" data-passo="1" data-tema="ciano">
+      <div class="palco" aria-hidden="true"></div>
+      <div class="texto">
+        <h3 class="grande">2. Solução personalizada</h3>
+        <p>Definimos o escopo e desenvolvemos a ferramenta conforme as suas necessidades, com comunicação direta durante todo o desenvolvimento.</p>
+      </div>
+    </section>
+    <section class="painel passo" data-cena="encaixe" data-passo="2" data-tema="ciano">
+      <div class="palco" aria-hidden="true"></div>
+      <div class="texto">
+        <h3 class="grande">3. Validação e entrega</h3>
+        <p>Validamos a solução com você, na prática do dia a dia, e alinhamos os próximos passos.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="duvidas" id="faq" data-tampa data-tema="claro">
+    <div class="miolo">
+      <h2>Perguntas frequentes</h2>
+      <dl>
+        <div><dt>O sistema pode ser personalizado para a minha empresa?</dt><dd>Sim. O escopo é definido a partir dos seus processos e necessidades.</dd></div>
+        <div><dt>É possível integrar com o sistema que eu já uso?</dt><dd>Avaliamos os formatos de dados, as permissões e as interfaces disponíveis antes de definir a integração.</dd></div>
+        <div><dt>Como é definido o orçamento?</dt><dd>O valor depende do escopo, das funcionalidades e da complexidade do projeto. Conte o que você precisa e fazemos uma avaliação.</dd></div>
+        <div><dt>Preciso estar em Piracicaba?</dt><dd>Não. Também atendemos remotamente, conforme as necessidades do projeto.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="painel contato" id="contato" data-cena="contato" data-tema="escuro">
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/contato.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="texto">
+      <h2>Qual é o desafio da sua empresa?</h2>
+      <p>Complete a mensagem e use o botão: ele copia o texto e abre o Direct da EG Tech no Instagram. É só colar e enviar. Nada é enviado por este site.</p>
+      <p>Se preferir, fale direto com <a href="https://www.instagram.com/egtech.br/" target="_blank" rel="noopener">@egtech.br no Instagram</a>.</p>
+    </div>
+    <form class="mensagem" id="orcamento" novalidate>
+      <div class="folha">
+        <p>Olá, EG Tech! Gostaria de solicitar um orçamento.</p>
+        <p class="linha"><label for="m-nome">Meu nome é</label> <input id="m-nome" name="nome" autocomplete="name" placeholder="seu nome" required></p>
+        <p class="linha"><label for="m-empresa">e sou da empresa</label> <input id="m-empresa" name="empresa" autocomplete="organization" maxlength="30" placeholder="se quiser contar"></p>
+        <p class="linha"><label for="m-servico">Tenho interesse em</label> <select id="m-servico" name="servico">
+          <option>Desenvolvimento de sistemas</option>
+          <option>ERP personalizado e NF-e</option>
+          <option>Tráfego pago</option>
+          <option>Dashboards e integrações</option>
+          <option>Automação de processos</option>
+          <option>Outro / ainda não sei</option>
+        </select></p>
+        <p><label for="m-projeto">O que eu preciso:</label>
+          <textarea id="m-projeto" name="projeto" rows="3" placeholder="Conte em poucas linhas como funciona hoje e o que você quer resolver" required></textarea></p>
+      </div>
+      <p class="erro" id="m-erro" role="alert"></p>
+      <div class="envio">
+        <a class="botao" id="m-enviar" href="https://ig.me/m/egtech.br" target="_blank" rel="noopener">Copiar e abrir o Direct</a>
+        <p id="m-recado" role="status"></p>
+      </div>
+    </form>
+  </section>
+</main>
+
+<footer class="rodape" data-tampa data-tema="escuro">
+  <div class="miolo">
+    <a class="assinatura" href="#inicio" aria-label="EG Tech, tecnologia sob medida. Voltar ao início"><svg viewBox="40 40 1712 312" role="img" aria-hidden="true"><path fill="#fff" d="M436.6 40L222 40C199.58 40 172.44 54.9 155.5 70C136.96 86.53 127.92 105.52 118.6 127L40 308L165 308C193.81 301.66 221.95 277.66 245.5 256L126.2 256L150.6 202L270.6 202L313.6 153L171.4 153L177.6 138C185.79 119.14 197.55 95 224 95L377.5 94L405 76Z"/><path fill="#00afef" d="M605.4 84L442 84C410.89 84 371.32 110.14 352 133L267 233.4C249.92 253.61 197.84 303.4 165 308L222 308C273.84 308 308.64 262.33 305.6 266L392.6 161C401.8 149.89 424.5 136.91 440 136.6L580 134ZM583.6 185L430 185C424.16 185 414.51 187.89 411.6 191.2L370 239L505.6 238L494.6 265C487.12 285.46 471.78 297 449 297L299.6 297L255 352L451 352C483.26 352 509.86 338.57 530 314.4C538.73 303.93 545.03 290.5 549.6 278ZM650 48h3.4v295h-3.4z"/><path fill="#fff" d="M729.5 69L875 69L875 99.6L765.5 99.6L765.5 129L861 129L861 159L765.5 159L765.5 194.2L876 194.2L876 225L729.5 225ZM1063 98.4C1047.3 76.34 1012.8 66.2 986 66.2C937.78 66.2 891.2 94.52 891.2 147C891.2 198.83 935.1 228 984 228C997.67 228 1027.53 222.33 1038 212.4L1040.6 225L1069 225L1069 133L985.6 133L985.6 163L1033.4 163L1033.4 180.6C1021.54 190.42 1002.68 197.4 987 197.4C956.39 197.4 927.6 178.36 927.6 147C927.6 115.38 956.5 96.6 988 96.6C1003.21 96.6 1025.26 104.36 1035.6 117Z"/><path fill="#00afef" d="M1091 69L1236 69L1236 99.6L1181 99.6L1181 225L1145 225L1145 99.6L1091 99.6ZM1255 69L1392 69L1392 99.6L1290 99.6L1290 129L1378 129L1378 159L1290 159L1290 194.2L1393 194.2L1393 225L1255 225ZM1577.6 100.4C1558.92 75.66 1528.87 66.2 1499 66.2C1451.87 66.2 1405.2 95.53 1405.2 147C1405.2 198.66 1450.42 228 1499 228C1528.65 228 1560.24 216.41 1578 191.4L1549.4 173C1540.32 188.45 1514.9 197.6 1499 197.6C1471.35 197.6 1441.2 177.2 1441.2 147C1441.2 118.12 1468.85 96.4 1499 96.4C1519.49 96.4 1536.08 103.72 1549.4 119ZM1594 69L1629 69L1629 129.4L1714 129.4L1714 69L1750 69L1750 225L1714 225L1714 161L1629 161L1629 225L1594 225Z"/><path fill="#fff" d="M742.74 301V271.7H731V267H760V271.7H748.26V301ZM783 301V267H808.29V271.7H788.63V296.3H809V301ZM788.18 286.04V281.43H806.12V286.04ZM848.93 301.43Q845.07 301.43 841.79 300.14Q838.52 298.86 836.11 296.5Q833.7 294.14 832.35 290.97Q831 287.79 831 284Q831 280.21 832.35 277.03Q833.7 273.86 836.13 271.5Q838.56 269.14 841.84 267.86Q845.12 266.57 848.97 266.57Q852.96 266.57 856.32 267.95Q859.69 269.32 862 272.03L858.51 275.45Q856.62 273.4 854.27 272.41Q851.92 271.42 849.21 271.42Q846.44 271.42 844.11 272.35Q841.77 273.28 840.05 274.97Q838.32 276.66 837.37 278.96Q836.42 281.26 836.42 284Q836.42 286.74 837.37 289.04Q838.32 291.34 840.05 293.03Q841.77 294.72 844.11 295.65Q846.44 296.58 849.21 296.58Q851.92 296.58 854.27 295.59Q856.62 294.59 858.51 292.5L862 295.92Q859.69 298.63 856.32 300.03Q852.96 301.43 848.93 301.43ZM886 301V267H890.53L912.83 294.16H910.51V267H916V301H911.47L889.17 273.84H891.49V301ZM958.03 301.43Q954.15 301.43 950.85 300.12Q947.55 298.81 945.12 296.45Q942.69 294.1 941.35 290.93Q940 287.76 940 284Q940 280.24 941.35 277.07Q942.69 273.9 945.13 271.54Q947.56 269.18 950.84 267.87Q954.13 266.57 958.02 266.57Q961.92 266.57 965.19 267.87Q968.46 269.16 970.88 271.51Q973.31 273.86 974.65 277.04Q976 280.22 976 284Q976 287.79 974.65 290.97Q973.31 294.14 970.88 296.49Q968.46 298.84 965.19 300.13Q961.92 301.43 958.03 301.43ZM958.02 296.58Q960.74 296.58 963.02 295.64Q965.31 294.71 967 293Q968.7 291.29 969.64 289Q970.59 286.71 970.59 283.99Q970.59 281.26 969.65 278.99Q968.71 276.71 967.01 275Q965.31 273.3 963.03 272.36Q960.74 271.42 958.02 271.42Q955.31 271.42 953.01 272.36Q950.71 273.3 949.01 275.01Q947.3 276.72 946.36 279Q945.41 281.28 945.41 283.98Q945.41 286.69 946.35 288.98Q947.3 291.28 949 293Q950.7 294.72 953 295.65Q955.31 296.58 958.02 296.58ZM1000 301V267H1005.28V296.3H1023V301ZM1059.53 301.43Q1055.54 301.43 1052.15 300.12Q1048.76 298.81 1046.26 296.45Q1043.77 294.1 1042.38 290.93Q1041 287.76 1041 284Q1041 280.24 1042.38 277.07Q1043.77 273.9 1046.27 271.54Q1048.77 269.18 1052.15 267.87Q1055.52 266.57 1059.52 266.57Q1063.52 266.57 1066.89 267.87Q1070.25 269.16 1072.74 271.51Q1075.23 273.86 1076.62 277.04Q1078 280.22 1078 284Q1078 287.79 1076.62 290.97Q1075.23 294.14 1072.74 296.49Q1070.25 298.84 1066.89 300.13Q1063.52 301.43 1059.53 301.43ZM1059.52 296.58Q1062.31 296.58 1064.66 295.64Q1067.01 294.71 1068.75 293Q1070.49 291.29 1071.47 289Q1072.44 286.71 1072.44 283.99Q1072.44 281.26 1071.47 278.99Q1070.5 276.71 1068.76 275Q1067.02 273.3 1064.67 272.36Q1062.31 271.42 1059.52 271.42Q1056.73 271.42 1054.37 272.36Q1052.01 273.3 1050.26 275.01Q1048.5 276.72 1047.53 279Q1046.56 281.28 1046.56 283.98Q1046.56 286.69 1047.53 288.98Q1048.5 291.28 1050.25 293Q1052 294.72 1054.37 295.65Q1056.73 296.58 1059.52 296.58ZM1118 301.43Q1113.9 301.43 1110.43 300.14Q1106.96 298.86 1104.4 296.5Q1101.84 294.14 1100.42 290.97Q1099 287.79 1099 284Q1099 280.21 1100.42 277.03Q1101.84 273.86 1104.42 271.5Q1107 269.14 1110.48 267.86Q1113.95 266.57 1118.1 266.57Q1122.44 266.57 1125.98 267.92Q1129.52 269.28 1132 271.93L1128.43 275.36Q1126.29 273.31 1123.79 272.36Q1121.3 271.42 1118.35 271.42Q1115.38 271.42 1112.88 272.35Q1110.38 273.28 1108.54 274.97Q1106.7 276.66 1105.7 278.96Q1104.7 281.26 1104.7 284Q1104.7 286.69 1105.7 288.99Q1106.7 291.29 1108.54 293.01Q1110.38 294.72 1112.86 295.65Q1115.33 296.58 1118.3 296.58Q1121.05 296.58 1123.6 295.75Q1126.15 294.92 1128.38 292.97L1131.61 297.11Q1128.93 299.24 1125.34 300.34Q1121.75 301.43 1118 301.43ZM1131.61 297.11 1126.15 296.39V283.73H1131.61ZM1157 301V267H1162V301ZM1184 301 1199.3 267H1204.65L1220 301H1214.32L1200.86 270H1203.04L1189.59 301ZM1190.73 292.78 1192.2 288.41H1210.95L1212.47 292.78ZM1283.38 301.43Q1279.4 301.43 1275.75 300.26Q1272.11 299.09 1270 297.24L1271.99 292.96Q1274 294.62 1277.06 295.72Q1280.12 296.82 1283.38 296.82Q1286.27 296.82 1288.06 296.18Q1289.85 295.54 1290.7 294.43Q1291.55 293.32 1291.55 291.94Q1291.55 290.26 1290.41 289.26Q1289.28 288.25 1287.45 287.63Q1285.62 287.02 1283.39 286.53Q1281.17 286.04 1278.95 285.39Q1276.73 284.74 1274.9 283.7Q1273.07 282.65 1271.93 280.93Q1270.79 279.21 1270.79 276.49Q1270.79 273.78 1272.24 271.53Q1273.69 269.28 1276.69 267.93Q1279.69 266.57 1284.31 266.57Q1287.36 266.57 1290.36 267.35Q1293.36 268.13 1295.57 269.58L1293.78 273.91Q1291.52 272.5 1289.05 271.84Q1286.58 271.18 1284.26 271.18Q1281.48 271.18 1279.68 271.87Q1277.89 272.56 1277.07 273.69Q1276.25 274.83 1276.25 276.26Q1276.25 277.93 1277.38 278.94Q1278.52 279.95 1280.35 280.54Q1282.18 281.13 1284.4 281.64Q1286.62 282.15 1288.85 282.78Q1291.07 283.41 1292.9 284.43Q1294.73 285.45 1295.86 287.17Q1297 288.89 1297 291.56Q1297 294.22 1295.53 296.47Q1294.05 298.72 1291.03 300.07Q1288.01 301.43 1283.38 301.43ZM1336.53 301.43Q1332.54 301.43 1329.15 300.12Q1325.76 298.81 1323.26 296.45Q1320.77 294.1 1319.38 290.93Q1318 287.76 1318 284Q1318 280.24 1319.38 277.07Q1320.77 273.9 1323.27 271.54Q1325.77 269.18 1329.15 267.87Q1332.52 266.57 1336.52 266.57Q1340.52 266.57 1343.89 267.87Q1347.25 269.16 1349.74 271.51Q1352.23 273.86 1353.62 277.04Q1355 280.22 1355 284Q1355 287.79 1353.62 290.97Q1352.23 294.14 1349.74 296.49Q1347.25 298.84 1343.89 300.13Q1340.52 301.43 1336.53 301.43ZM1336.52 296.58Q1339.31 296.58 1341.66 295.64Q1344.01 294.71 1345.75 293Q1347.49 291.29 1348.47 289Q1349.44 286.71 1349.44 283.99Q1349.44 281.26 1348.47 278.99Q1347.5 276.71 1345.76 275Q1344.02 273.3 1341.67 272.36Q1339.31 271.42 1336.52 271.42Q1333.73 271.42 1331.37 272.36Q1329.01 273.3 1327.26 275.01Q1325.5 276.72 1324.53 279Q1323.56 281.28 1323.56 283.98Q1323.56 286.69 1324.53 288.98Q1325.5 291.28 1327.25 293Q1329 294.72 1331.37 295.65Q1333.73 296.58 1336.52 296.58ZM1378 301V267H1392.7Q1398.33 267 1401.34 269.37Q1404.34 271.75 1404.34 275.83Q1404.34 278.56 1403.17 280.47Q1401.99 282.39 1400.08 283.41Q1398.16 284.43 1395.98 284.43L1396.8 282.85Q1399.41 282.85 1401.49 283.87Q1403.56 284.89 1404.78 286.88Q1406 288.87 1406 291.78Q1406 296.15 1402.88 298.57Q1399.76 301 1393.61 301ZM1383.12 296.58H1393.35Q1396.98 296.58 1398.9 295.32Q1400.83 294.07 1400.83 291.31Q1400.83 288.55 1398.9 287.27Q1396.98 285.99 1393.35 285.99H1382.71V281.57H1392.16Q1395.51 281.57 1397.34 280.31Q1399.18 279.05 1399.18 276.5Q1399.18 273.94 1397.34 272.68Q1395.51 271.42 1392.16 271.42H1383.12ZM1461 301V267H1465.52L1480.77 292.29H1478.37L1493.44 267H1497.95L1498 301H1492.71L1492.67 275.26H1493.87L1480.73 297H1478.23L1464.93 275.26H1466.29V301ZM1525 301V267H1549.32V271.7H1530.42V296.3H1550V301ZM1529.98 286.04V281.43H1547.23V286.04ZM1575 301V267H1589.1Q1594.42 267 1598.45 269.14Q1602.48 271.28 1604.74 275.09Q1607 278.91 1607 284Q1607 289.09 1604.74 292.91Q1602.48 296.72 1598.45 298.86Q1594.42 301 1589.1 301ZM1580.26 296.3H1588.82Q1592.76 296.3 1595.64 294.75Q1598.52 293.21 1600.11 290.44Q1601.7 287.67 1601.7 284Q1601.7 280.28 1600.11 277.54Q1598.52 274.79 1595.64 273.25Q1592.76 271.7 1588.82 271.7H1580.26ZM1631 301V267H1636V301ZM1664 301V267H1678.1Q1683.42 267 1687.45 269.14Q1691.48 271.28 1693.74 275.09Q1696 278.91 1696 284Q1696 289.09 1693.74 292.91Q1691.48 296.72 1687.45 298.86Q1683.42 301 1678.1 301ZM1669.26 296.3H1677.82Q1681.76 296.3 1684.64 294.75Q1687.52 293.21 1689.11 290.44Q1690.7 287.67 1690.7 284Q1690.7 280.28 1689.11 277.54Q1687.52 274.79 1684.64 273.25Q1681.76 271.7 1677.82 271.7H1669.26ZM1716 301 1730.88 267H1736.08L1751 301H1745.48L1732.39 270H1734.51L1721.43 301ZM1722.54 292.78 1723.98 288.41H1742.2L1743.68 292.78Z"/></svg></a>
+    <div class="colunas">
+      <div>
+        <h2>Sistemas</h2>
+        <ul>
+          <li><a href="demonstracoes/comercial.html">EG Commerce</a></li>
+          <li><a href="demonstracoes/estoque.html">EG Inventory</a></li>
+          <li><a href="demonstracoes/manutencao.html">EG Maintenance</a></li>
+          <li><a href="demonstracoes/marketing.html">EG Marketing</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Nesta página</h2>
+        <ul>
+          <li><a href="#servicos">Soluções</a></li>
+          <li><a href="#integracoes">Integrações</a></li>
+          <li><a href="#marketing">Tráfego pago</a></li>
+          <li><a href="#sobre">Como trabalhamos</a></li>
+          <li><a href="#faq">Perguntas frequentes</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Contato</h2>
+        <ul>
+          <li><a href="https://www.instagram.com/egtech.br/" target="_blank" rel="noopener">Instagram @egtech.br</a></li>
+          <li><a href="#orcamento">Pedir orçamento</a></li>
+          <li>Piracicaba, SP</li>
+          <li>Atendimento remoto em todo o Brasil</li>
+        </ul>
+      </div>
+    </div>
+    <p class="so-nas-festas">Boas festas! Que 2027 seja um ano de grandes conquistas.</p>
+    <p class="direitos">© <span id="ano">2026</span> EG Tech. Tecnologia sob medida.</p>
+  </div>
+</footer>
+
+<button type="button" id="pausa" aria-pressed="false" aria-label="Pausar animação"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="p" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z"/><path class="v" d="M4 1.500L14 8 4 14.500z"/></svg><span>Pausar animação</span></button>
+
+<dialog id="janela" aria-labelledby="janela-nome">
+  <div class="barra"><p id="janela-nome"></p><a id="janela-fora" href="demonstracoes/comercial.html">Abrir em página inteira</a><button type="button" id="janela-fechar">Fechar</button></div>
+</dialog>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>
