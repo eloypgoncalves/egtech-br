@@ -1,1 +1,220 @@
-const $=id=>document.getElementById(id), end='2026-12-14', fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/'), iso=d=>d.toISOString().slice(0,10);let seed=8271;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296), ri=(a,b)=>a+Math.floor(rnd()*(b-a+1)), pick=a=>a[ri(0,a.length-1)];const assets=['Robô de solda','Transportador','Prensa','Unidade hidráulica'].flatMap((name,i)=>['A','B','C'].map((l,j)=>({id:`EQ-${j+1}0${i+1}`,name,line:'Linha '+l})));let failures=[],original=[];for(let d=new Date('2026-01-01T00:00:00Z');iso(d)<=end;d.setUTCDate(d.getUTCDate()+1)){let day=iso(d);if(d.getUTCDay()===0||d.getUTCDay()===6)continue;for(let a of assets){if(rnd()<.13){let cause=pick(['Sensor','Sensor','Motor','Comunicação','Mecânica','Pneumática']);failures.push({...a,day,cause,min:ri(8,cause==='Motor'?115:65),code:'BD-'+String(failures.length+1).padStart(4,'0')})}if(d.getUTCDate()%7===assets.indexOf(a)%7){original.push({...a,day,task:pick(['Inspeção funcional','Lubrificação','Verificação elétrica','Inspeção mecânica']),code:'PM-'+String(original.length+1).padStart(4,'0'),done:rnd()<.87})}}}let plans=original.map(x=>({...x}));try{let saved=JSON.parse(localStorage.getItem('eg-maint-plans'));if(saved)plans.forEach(p=>{if(typeof saved[p.code]==='boolean')p.done=saved[p.code]})}catch{}let tab=0;const tabs=['Visão geral','Paradas e falhas','Equipamentos críticos','Preventivas','Ordens de manutenção','Calendário','Histórico'];const icons=['▦','⚡','◈','✓','▤','▣','≡'];$('nav').innerHTML=tabs.map((t,i)=>`<button data-tab="${i}"><span>${icons[i]}</span>${t}</button>`).join('');$('asset').innerHTML+=[...assets].sort((a,b)=>a.id.localeCompare(b.id)).map(a=>`<option>${a.id}</option>`).join('');const sum=a=>a.reduce((s,r)=>s+r.min,0), group=(a,k)=>Object.entries(a.reduce((o,r)=>(o[r[k]]=(o[r[k]]||0)+r.min,o),{})).sort((a,b)=>b[1]-a[1]), match=r=>r.day>=$('from').value&&r.day<=$('to').value&&($('line').value==='Todas'||r.line===$('line').value)&&($('asset').value==='Todos'||r.id===$('asset').value), activeAssets=()=>assets.filter(a=>($('line').value==='Todas'||a.line===$('line').value)&&($('asset').value==='Todos'||a.id===$('asset').value));function scheduled(){let n=0;for(let d=new Date($('from').value+'T00:00:00Z');isoSafe(d)&&iso(d)<=$('to').value&&iso(d)<=end;d.setUTCDate(d.getUTCDate()+1))if(d.getUTCDay()%6!==0)n++;return n*480*activeAssets().length}function isoSafe(d){return !isNaN(d)}const panel=(t,s,sub='')=>`<section class="panel"><h2>${t}</h2><p>${sub}</p>${s}</section>`, table=(h,r)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>${r.length?'':'<p>Nenhum registro no período.</p>'}</div>`, metric=(t,v,s)=>`<div class="metric"><small>${t}</small><strong>${v}</strong><small>${s}</small></div>`, status=p=>`<span class="status ${p.done?'':'late'}">${p.done?'Concluída':'Pendente'}</span>`, rows=a=>a.map(r=>[r.code,date(r.day),r.line,r.id,r.cause,fmt(r.min)]), heads=['Ordem','Data','Linha','Ativo','Causa','Minutos'];function bars(a,k){let max=Math.max(1,...a.map(x=>x[1]));return a.map(([name,v])=>`<button class="barrow" style="width:100%;border:0;text-align:left" data-group="${k}" data-value="${name}"><span>${name}</span><span class="track"><span class="fill" style="display:block;width:${100*v/max}%"></span></span><b>${fmt(v)}</b></button>`).join('')||'<p>Sem ocorrências.</p>'}function trend(a){let g=Object.entries(a.reduce((o,r)=>(o[r.day]=(o[r.day]||0)+r.min,o),{})).sort();let max=Math.max(1,...g.map(x=>x[1])),w=600/g.length;return g.length?`<svg class="plot" viewBox="0 0 640 190">${[0,1,2,3].map(i=>`<line x1="30" x2="630" y1="${20+i*45}" y2="${20+i*45}" stroke="currentColor" opacity=".12"/>`).join('')}${g.map(([d,v],i)=>`<rect data-group="day" data-value="${d}" x="${30+i*w}" y="${155-130*v/max}" width="${Math.max(1,w*.75)}" height="${130*v/max}" rx="2" fill="#0798b7"><title>${date(d)}: ${v} min</title></rect>`).join('')}<text x="30" y="180">${date(g[0][0])}</text><text x="630" y="180" text-anchor="end">${date(g.at(-1)[0])}</text></svg>`:'<p>Sem ocorrências.</p>'}function planTable(b){return table(['Ordem','Data','Ativo','Atividade','Status','Ação'],b.map(p=>[p.code,date(p.day),p.id,p.task,status(p),`<button data-plan="${p.code}">${p.done?'Reabrir':'Concluir'}</button>`]))}function render(){let a=failures.filter(match),b=plans.filter(match),dt=sum(a),s=scheduled(),done=b.filter(p=>p.done).length,avail=s?100*(s-dt)/s:null; $('title').textContent=tabs[tab];document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',+x.dataset.tab===tab));let h='<div class="metrics">'+[metric('Disponibilidade',avail===null?'—':fmt(avail)+'%','Tempo operacional / previsto'),metric('Downtime',fmt(dt)+' min',a.length+' ocorrências'),metric('MTBF',a.length?fmt((s-dt)/a.length/60)+' h':'—','Horas operacionais por falha'),metric('MTTR',a.length?fmt(dt/a.length)+' min':'—','Tempo médio por falha'),metric('Preventivas',b.length?fmt(100*done/b.length)+'%':'—',done+' de '+b.length+' concluídas'),metric('Ativos',activeAssets().length,'Equipamentos no filtro')].join('')+'</div>';if(tab===0)h+='<div class="cols">'+panel('Evolução das paradas',trend(a),'Minutos por dia com ocorrência')+panel('Downtime por linha',bars(group(a,'line'),'line'),'Clique para detalhar')+'</div><div class="cols">'+panel('Principais causas',bars(group(a,'cause'),'cause'))+panel('Ativos críticos',bars(group(a,'id').slice(0,6),'id'))+'</div>';if(tab===1){let total=dt,cum=0;h+=panel('Pareto de falhas',table(['Causa','Minutos','Participação','Acumulado'],group(a,'cause').map(([k,v])=>[k,v,fmt(100*v/total)+'%',fmt(100*(cum+=v)/total)+'%']))+bars(group(a,'cause'),'cause'))+panel('Evolução diária',trend(a))}if(tab===2)h+=panel('Ranking de ativos',table(['Ativo','Equipamento','Linha','Falhas','Downtime','MTTR','Reincidências*'],activeAssets().map(x=>{let f=a.filter(r=>r.id===x.id);return [x.id,x.name,x.line,f.length,sum(f),f.length?fmt(sum(f)/f.length):'—',f.length-new Set(f.map(r=>r.cause)).size]}).sort((x,y)=>y[4]-x[4])),'* Repetições da mesma causa no ativo dentro do período.')+panel('Detalhar ativo',bars(group(a,'id'),'id'));if(tab===3)h+=panel('Plano preventivo',planTable(b),'Conclua ou reabra ordens simuladas.');if(tab===4)h+=panel('Ordens corretivas registradas',table(heads,rows(a)))+panel('Ordens preventivas',planTable(b));if(tab===5){let start=$('from').value.slice(0,7),first=new Date(start+'-01T00:00:00Z');let cells=Array(first.getUTCDay()).fill('<div></div>');for(let d=1;d<=31;d++){let day=start+'-'+String(d).padStart(2,'0'),obj=new Date(day+'T00:00:00Z');if(!isoSafe(obj)||iso(obj)!==day)break;let p=b.filter(x=>x.day===day);cells.push(`<div class="day">${d}${p.length?`<button data-calendar="${day}">${p.length} planos</button>`:''}</div>`)}h+=panel('Calendário · '+start,'<div class="calendar">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>`<b>${x}</b>`).join('')+cells.join('')+'</div>','Mês inicial do filtro. Clique em um dia para ver os planos.')}if(tab===6)h+=panel('Histórico de falhas','<div class="tools"><input id="search" placeholder="Pesquisar registros"></div><div id="history">'+table(heads,rows(a))+'</div>');$('content').innerHTML=h;let search=$('search');if(search)search.oninput=()=>{$('history').innerHTML=table(heads,rows(a.filter(r=>Object.values(r).join(' ').toLowerCase().includes(search.value.toLowerCase()))))}}function save(){try{localStorage.setItem('eg-maint-plans',JSON.stringify(Object.fromEntries(plans.map(p=>[p.code,p.done]))))}catch{}}function detail(title,html){$('detailbody').innerHTML='<h2>'+title+'</h2>'+html;if(!$('detail').open)$('detail').showModal()}document.addEventListener('click',e=>{let x=e.target.closest('[data-tab],[data-group],[data-plan],[data-calendar]');if(!x)return;let d=x.dataset;if(d.tab!==undefined){tab=+d.tab;render();if(innerWidth<=700)document.body.classList.remove('collapsed')}if(d.group)detail(d.value,table(heads,rows(failures.filter(match).filter(r=>r[d.group]===d.value))));if(d.plan){let p=plans.find(r=>r.code===d.plan);p.done=!p.done;save();render();if($('detail').open)$('detail').close()}if(d.calendar)detail(date(d.calendar),planTable(plans.filter(match).filter(p=>p.day===d.calendar)))});for(let id of ['from','to','line','asset'])$(id).onchange=render;$('menu').onclick=()=>document.body.classList.toggle('collapsed');$('theme').onclick=()=>{document.body.classList.toggle('dark');try{localStorage.setItem('eg-maint-theme',document.body.classList.contains('dark')?'dark':'light')}catch{}};try{if(localStorage.getItem('eg-maint-theme')==='dark')document.body.classList.add('dark')}catch{}$('close').onclick=()=>$('detail').close();$('print').onclick=()=>print();$('reset').onclick=()=>{if(confirm('Restaurar planos demonstrativos?')){plans=original.map(x=>({...x}));save();render()}};$('export').onclick=()=>{let r=tab===3||tab===5? [['Ordem','Data','Ativo','Atividade','Status'],...plans.filter(match).map(p=>[p.code,date(p.day),p.id,p.task,p.done?'Concluída':'Pendente'])]:[heads,...rows(failures.filter(match))];let u=URL.createObjectURL(new Blob(['\ufeff'+r.map(x=>x.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='EGTech-manutencao.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();
+/* EG Maintenance: paradas e preventivas simuladas de 2026, até 14 de dezembro */
+(() => {
+  'use strict';
+  const { h, num, dec, pct, vezes, data, dataCurta, diaDaSemana, somaDias, diasEntre, MES, partes,
+    memoria, avisar, colunas, barras, tabela, painel, dupla, duplaIgual, estado, janela, campo, lista, dia, iniciar } = EG;
+
+  const CHAVE = 'eg-maint-plans', FIM = '2026-12-14', TURNO = 480; // minutos previstos por ativo em cada dia útil
+
+  /* ---------- dados ---------- */
+
+  let semente = 8271;
+  const sorteio = () => (semente = (Math.imul(semente, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const entre = (a, b) => a + Math.floor(sorteio() * (b - a + 1));
+  const um = opcoes => opcoes[entre(0, opcoes.length - 1)];
+  const iso = d => d.toISOString().slice(0, 10);
+
+  const ativos = ['Robô de solda', 'Transportador', 'Prensa', 'Unidade hidráulica']
+    .flatMap((nome, i) => ['A', 'B', 'C'].map((l, j) => ({ id: `EQ-${j + 1}0${i + 1}`, nome, linha: 'Linha ' + l })));
+  const paradas = [], originais = [];
+  for (const d = new Date('2026-01-01T00:00:00Z'); iso(d) <= FIM; d.setUTCDate(d.getUTCDate() + 1)) {
+    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) continue;
+    ativos.forEach((a, i) => {
+      if (sorteio() < .13) {
+        const causa = um(['Sensor', 'Sensor', 'Motor', 'Comunicação', 'Mecânica', 'Pneumática']);
+        paradas.push({ ...a, dia: iso(d), causa, min: entre(8, causa === 'Motor' ? 115 : 65), ordem: 'BD-' + String(paradas.length + 1).padStart(4, '0') });
+      }
+      if (d.getUTCDate() % 7 === i % 7) {
+        originais.push({ ...a, dia: iso(d), tarefa: um(['Inspeção funcional', 'Lubrificação', 'Verificação elétrica', 'Inspeção mecânica']), ordem: 'PM-' + String(originais.length + 1).padStart(4, '0'), feita: sorteio() < .87 });
+      }
+    });
+  }
+  const planos = originais.map(p => ({ ...p }));
+  try { const salvo = JSON.parse(memoria.ler(CHAVE)); if (salvo) planos.forEach(p => { if (typeof salvo[p.ordem] === 'boolean') p.feita = salvo[p.ordem]; }); } catch { /* começa do original */ }
+
+  /* ---------- contas ---------- */
+
+  const f = {};
+  const passa = r => r.dia >= f.de.value && r.dia <= f.ate.value && (f.linha.value === 'Todas' || r.linha === f.linha.value) && (f.ativo.value === 'Todos' || r.id === f.ativo.value);
+  const atuais = () => paradas.filter(passa);
+  const preventivas = () => planos.filter(passa);
+  const noFiltro = () => ativos.filter(a => (f.linha.value === 'Todas' || a.linha === f.linha.value) && (f.ativo.value === 'Todos' || a.id === f.ativo.value));
+  const soma = l => l.reduce((s, r) => s + r.min, 0);
+  const validos = () => f.de.value && f.ate.value && f.de.value <= f.ate.value;
+  const util = d => { const s = new Date(d + 'T12:00:00Z').getUTCDay(); return s !== 0 && s !== 6; };
+  function dias() { const l = []; if (validos()) for (let d = f.de.value; d <= f.ate.value && d <= FIM; d = somaDias(d, 1)) l.push(d); return l; }
+  const previsto = () => dias().filter(util).length * TURNO * noFiltro().length;
+  function agrupar(l, chave) {
+    const m = new Map();
+    for (const r of l) { if (!m.has(r[chave])) m.set(r[chave], { nome: r[chave], v: 0, paradas: [] }); const g = m.get(r[chave]); g.v += r.min; g.paradas.push(r); }
+    return [...m.values()].sort((a, b) => b.v - a.v);
+  }
+  const minutos = n => `${num(n)} min`;
+  const falhas = n => vezes(n, 'parada', 'paradas');
+  const comNome = id => { const a = ativos.find(x => x.id === id); return `${a.id}, ${a.nome.toLowerCase()} da ${a.linha}`; };
+
+  /* ---------- tabelas ---------- */
+
+  const COLUNAS = [{ t: 'Ordem' }, { t: 'Data', f: data }, { t: 'Linha' }, { t: 'Ativo' }, { t: 'Equipamento' }, { t: 'Causa' }, { t: 'Minutos', n: 1, f: num }];
+  const registro = r => [r.ordem, r.dia, r.linha, r.id, r.nome, r.causa, r.min];
+  const registros = (l, mais) => tabela({ colunas: COLUNAS, linhas: l.map(registro), ordem: [1, -1], descreve: 'parada', plural: 'paradas', ...mais });
+  const abrir = (titulo, l) => l.length && janela({ titulo, sub: `${falhas(l.length)}, ${minutos(soma(l))}`, corpo: registros(l) });
+  const ranking = (grupos, nome = g => g.nome, total) => barras({ itens: grupos.map(g => ({ ...g, nome: nome(g) })), valor: minutos, parte: true, total, abrir: i => abrir(nome(grupos[i]), grupos[i].paradas) });
+
+  function salvar() { memoria.gravar(CHAVE, JSON.stringify(Object.fromEntries(planos.map(p => [p.ordem, p.feita])))); }
+  function alternar(p) {
+    p.feita = !p.feita; salvar();
+    document.querySelector('dialog[open]')?.close();
+    sistema.desenhar();
+    avisar(p.feita ? `${p.ordem} concluída.` : `${p.ordem} reaberta.`);
+  }
+  const agenda = (l, mais) => tabela({
+    colunas: [{ t: 'Ordem' }, { t: 'Data', f: data }, { t: 'Ativo' }, { t: 'Equipamento' }, { t: 'Atividade' }, { t: 'Situação' }, { t: 'Ação' }],
+    linhas: l.map(p => [p.ordem, p.dia, p.id, p.nome, p.tarefa, p.feita ? estado('Concluída', 'ok') : estado('Pendente', 'critico'),
+      { v: '', el: () => h('button', { classe: 'botao', type: 'button', onclick: () => alternar(p) }, p.feita ? 'Reabrir' : 'Concluir') }]),
+    ordem: [1, -1], descreve: 'preventiva', plural: 'preventivas', ...mais });
+
+  /* ---------- mapa de paradas: equipamento na linha, dia na coluna ---------- */
+
+  function mapa(l) {
+    const porMes = dias().length > 45;
+    const cols = [...new Set(dias().filter(d => porMes || util(d)).map(d => porMes ? d.slice(0, 7) : d))];
+    const itens = [...noFiltro()].sort((a, b) => a.linha.localeCompare(b.linha) || a.id.localeCompare(b.id));
+    const celula = (a, c) => l.filter(r => r.id === a.id && r.dia.startsWith(c));
+    const maior = Math.max(1, ...itens.flatMap(a => cols.map(c => soma(celula(a, c)))));
+    const tom = v => v ? `color-mix(in oklab, var(--serie) ${Math.round(22 + 78 * v / maior)}%, var(--fundo))` : 'var(--campo)';
+    const grade = h('table', { classe: 'mapa' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Equipamento'), cols.map(c => h('th', { scope: 'col' }, porMes ? dataCurta(c) : String(partes(c)[2]))), h('th', { scope: 'col', classe: 'n' }, 'Total'))),
+      h('tbody', {}, itens.map(a => h('tr', {}, h('th', { scope: 'row' }, `${a.id} ${a.nome}`),
+        cols.map(c => { const g = celula(a, c), v = soma(g); return h('td', {}, v
+          ? h('button', { type: 'button', estilo: `background:${tom(v)}`, title: `${a.id}, ${porMes ? dataCurta(c) : data(c)}: ${minutos(v)}`, 'aria-label': `${a.id}, ${porMes ? dataCurta(c) : data(c)}: ${minutos(v)}`, onclick: () => abrir(`${a.id}, ${porMes ? MES[partes(c)[1] - 1] : data(c)}`, g) })
+          : h('span', { estilo: `background:${tom(0)}` })); }),
+        h('td', { classe: 'n' }, num(soma(l.filter(r => r.id === a.id))))))));
+    return h('div', { classe: 'rolagem' }, grade);
+  }
+
+  function evolucao(l, altura) {
+    const porMes = dias().length > 45;
+    const chaves = [...new Set(dias().map(d => porMes ? d.slice(0, 7) : d))];
+    const itens = chaves.map(c => { const g = l.filter(r => r.dia.startsWith(c)); return { curto: porMes ? dataCurta(c) : String(partes(c)[2]), titulo: porMes ? `${MES[partes(c)[1] - 1]} de 2026` : `${diaDaSemana(c)}, ${data(c)}`, v: soma(g), paradas: g }; });
+    return painel({ titulo: 'Minutos parados', sub: porMes ? 'Soma de cada mês.' : 'Soma de cada dia. Fins de semana não têm operação prevista.',
+      corpo: l.length ? colunas({ rotulo: 'Minutos parados', itens, altura, eixo: num, valor: minutos, abrir: i => abrir(itens[i].titulo, itens[i].paradas) }) : EG.vazio(),
+      dados: { colunas: [{ t: 'Período' }, { t: 'Minutos', n: 1, f: num }], linhas: itens.map(i => [i.titulo, i.v]), descreve: 'linha', plural: 'linhas' } });
+  }
+
+  /* ---------- telas ---------- */
+
+  function indicadores() {
+    const a = atuais(), b = preventivas(), t = soma(a), s = previsto(), feitas = b.filter(p => p.feita).length;
+    return [
+      { nome: 'Disponibilidade', valor: s ? pct(100 * (s - t) / s, 2) : 'Sem base', nota: 'Tempo operando' },
+      { nome: 'Tempo parado', valor: minutos(t), nota: falhas(a.length) },
+      { nome: 'MTBF', valor: a.length ? dec((s - t) / a.length / 60) + ' h' : 'Sem falha', nota: 'Entre falhas' },
+      { nome: 'MTTR', valor: a.length ? dec(t / a.length) + ' min' : 'Sem falha', nota: 'Para reparar' },
+      { nome: 'Preventivas', valor: b.length ? pct(100 * feitas / b.length, 0) : 'Nenhuma', nota: `${feitas} de ${b.length} feitas` },
+      { nome: 'Ativos', valor: num(noFiltro().length), nota: 'Nos filtros' }
+    ];
+  }
+  const nada = 'Nenhuma parada com esses filtros.';
+  const parte = (g, l) => pct(100 * g.v / soma(l), 0);
+
+  const abas = [
+    { id: 'geral', nome: 'Visão geral', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return nada;
+        const l = agrupar(a, 'linha')[0], c = agrupar(a, 'causa')[0];
+        return `${minutos(soma(a))} parados em ${vezes(a.length, 'ocorrência', 'ocorrências')}. ` + (f.linha.value === 'Todas' && f.ativo.value === 'Todos' ? `A ${l.nome} responde por ${parte(l, a)} desse tempo` : `A causa principal é ${c.nome.toLowerCase()}, com ${parte(c, a)} do tempo`) + (f.linha.value === 'Todas' && f.ativo.value === 'Todos' ? `, e a causa que mais para é ${c.nome.toLowerCase()}.` : '.');
+      },
+      ver() {
+        const a = atuais();
+        return dupla(
+          h('div', {}, painel({ titulo: 'Quando cada máquina parou', sub: 'Quanto mais escuro, mais minutos. Clique para abrir as ordens.', corpo: a.length ? mapa(a) : EG.vazio() }), evolucao(a, 270)),
+          h('div', {}, painel({ titulo: 'Tempo parado por linha', sub: 'Clique para ver as ordens.', corpo: ranking(agrupar(a, 'linha')) }), painel({ titulo: 'Principais causas', corpo: ranking(agrupar(a, 'causa')) }),
+            painel({ titulo: 'Ativos que mais param', corpo: ranking(agrupar(a, 'id').slice(0, 4), g => `${g.nome} ${g.paradas[0].nome}`, soma(a)) })));
+      } },
+
+    { id: 'paradas', nome: 'Paradas e falhas', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return nada;
+        const g = agrupar(a, 'causa'); let ac = 0, n = 0; while (ac < .7 * soma(a)) ac += g[n++].v;
+        return `${g[0].nome} é a causa que mais para: ${minutos(g[0].v)}, ${parte(g[0], a)} do total. ` + (n < g.length ? `${n === 1 ? 'Sozinha, ela explica' : `As ${n} primeiras causas explicam`} ${pct(100 * ac / soma(a), 0)} do tempo perdido.` : '');
+      },
+      ver() {
+        const a = atuais(), t = soma(a); let ac = 0;
+        return [evolucao(a), duplaIgual(painel({ titulo: 'Causas em ordem de impacto', corpo: ranking(agrupar(a, 'causa')) }),
+          painel({ titulo: 'Pareto de falhas', corpo: tabela({ colunas: [{ t: 'Causa' }, { t: 'Minutos', n: 1, f: num }, { t: 'Participação', n: 1, f: pct }, { t: 'Acumulado', n: 1, f: pct }], linhas: agrupar(a, 'causa').map(g => [g.nome, g.v, 100 * g.v / t, 100 * (ac += g.v) / t]), ordem: [1, -1] }) }))];
+      } },
+
+    { id: 'criticos', nome: 'Equipamentos críticos', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return nada;
+        const g = agrupar(a, 'id')[0];
+        return `${comNome(g.nome)}, lidera com ${minutos(g.v)} em ${falhas(g.paradas.length)}.`;
+      },
+      ver() {
+        const a = atuais();
+        return [painel({ titulo: 'Ranking de ativos', sub: 'Reincidência é a repetição da mesma causa no mesmo ativo, dentro do período.', corpo: tabela({
+          colunas: [{ t: 'Ativo' }, { t: 'Equipamento' }, { t: 'Linha' }, { t: 'Falhas', n: 1 }, { t: 'Tempo parado', n: 1, f: minutos }, { t: 'MTTR', n: 1, f: n => n ? dec(n) + ' min' : 'Sem falha' }, { t: 'Reincidências', n: 1 }],
+          linhas: noFiltro().map(x => { const l = a.filter(r => r.id === x.id); return [x.id, x.nome, x.linha, l.length, soma(l), l.length ? soma(l) / l.length : 0, l.length - new Set(l.map(r => r.causa)).size]; }), ordem: [4, -1], descreve: 'ativo', plural: 'ativos' }) }),
+        painel({ titulo: 'Detalhar por ativo', sub: 'Clique para abrir as ordens de cada equipamento.', corpo: ranking(agrupar(a, 'id'), g => `${g.nome} ${g.paradas[0].nome}`) })];
+      } },
+
+    { id: 'preventivas', nome: 'Preventivas', indicadores,
+      leitura() {
+        const b = preventivas(); if (!b.length) return 'Nenhuma preventiva programada com esses filtros.';
+        const falta = b.filter(p => !p.feita).length;
+        return falta ? `${b.length - falta} de ${b.length} preventivas concluídas. ${falta === 1 ? 'Falta 1' : `Faltam ${falta}`}.` : `Todas as ${b.length} preventivas do período foram concluídas.`;
+      },
+      ver: () => painel({ titulo: 'Plano preventivo', sub: 'Conclua ou reabra uma ordem para ver os indicadores mudarem.', corpo: agenda(preventivas(), { busca: true }) }) },
+
+    { id: 'ordens', nome: 'Ordens de manutenção', indicadores,
+      leitura: () => `${vezes(atuais().length, 'ordem corretiva', 'ordens corretivas')} e ${vezes(preventivas().length, 'preventiva', 'preventivas')} no período.`,
+      ver: () => [painel({ titulo: 'Corretivas', corpo: registros(atuais(), { porPagina: 8 }) }), painel({ titulo: 'Preventivas', corpo: agenda(preventivas(), { porPagina: 8 }) })] },
+
+    { id: 'calendario', nome: 'Calendário',
+      leitura: () => validos() ? `Preventivas de ${MES[partes(f.de.value)[1] - 1]} de 2026. Em amarelo, os dias com pendência.` : 'Escolha um período válido.',
+      ver() {
+        if (!validos()) return EG.vazio();
+        const mes = f.de.value.slice(0, 7), [ano, m] = partes(mes), b = preventivas();
+        const casas = Array.from({ length: new Date(Date.UTC(ano, m - 1, 1)).getUTCDay() }, () => h('div', { classe: 'dia fora' }));
+        for (let d = 1; d <= new Date(ano, m, 0).getDate(); d++) {
+          const k = `${mes}-${String(d).padStart(2, '0')}`, l = b.filter(p => p.dia === k), falta = l.some(p => !p.feita);
+          casas.push(h('div', { classe: 'dia' + (l.length ? '' : ' livre') }, String(d), l.length ? h('button', { type: 'button', classe: falta ? 'pendente' : null, onclick: () => janela({ titulo: data(k), sub: vezes(l.length, 'preventiva', 'preventivas'), corpo: agenda(l) }) }, String(l.length), h('span', {}, l.length === 1 ? ' ordem' : ' ordens')) : null));
+        }
+        while (casas.length % 7) casas.push(h('div', { classe: 'dia fora' }));
+        return painel({ titulo: `${MES[m - 1][0].toUpperCase()}${MES[m - 1].slice(1)} de ${ano}`, sub: 'O calendário segue o mês da data inicial do filtro.', corpo: h('div', { classe: 'calendario' }, ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(s => h('div', { classe: 'semana' }, s)), casas) });
+      } },
+
+    { id: 'historico', nome: 'Histórico', indicadores,
+      leitura: () => { const a = atuais(); return a.length ? `${falhas(a.length)} no período. Busque por ordem, ativo, linha ou causa.` : nada; },
+      ver: () => painel({ titulo: 'Histórico de paradas', corpo: registros(atuais(), { busca: true }) }) }
+  ];
+
+  /* ---------- filtros ---------- */
+
+  function filtros(redesenhar) {
+    f.de = dia('de', '2026-12-01', redesenhar);
+    f.ate = dia('ate', FIM, redesenhar);
+    f.linha = lista('linha', ['Todas', 'Linha A', 'Linha B', 'Linha C'], redesenhar);
+    f.ativo = lista('ativo', ['Todos', ...[...ativos].sort((a, b) => a.id.localeCompare(b.id)).map(a => [a.id, `${a.id} ${a.nome}`])], redesenhar);
+    return h('div', { classe: 'filtros', role: 'group', 'aria-label': 'Filtros' }, campo('De', f.de), campo('Até', f.ate), campo('Linha', f.linha), campo('Ativo', f.ativo));
+  }
+
+  const sistema = iniciar({
+    id: 'manutencao', nome: 'EG Maintenance', abas, filtros,
+    rodape: 'Dados fictícios de 2026, até 14 de dezembro. Preventivas concluídas ou reabertas ficam salvas só neste navegador.',
+    textoRestaurar: 'As preventivas concluídas ou reabertas neste navegador voltam ao estado inicial.',
+    avisos() {
+      const l = [], falta = preventivas().filter(p => !p.feita).length, a = atuais();
+      if (falta) l.push(['Preventivas pendentes', `${vezes(falta, 'ordem aguarda', 'ordens aguardam')} conclusão.`, 3]);
+      if (a.length) l.push(['Paradas registradas', `${falhas(a.length)}, ${minutos(soma(a))} no total.`, 1]);
+      return l;
+    },
+    exportar(i) {
+      if (['preventivas', 'calendario'].includes(abas[i].id)) return { nome: 'EG-Maintenance-preventivas', linhas: [['Ordem', 'Data', 'Ativo', 'Equipamento', 'Atividade', 'Situação'], ...preventivas().map(p => [p.ordem, data(p.dia), p.id, p.nome, p.tarefa, p.feita ? 'Concluída' : 'Pendente'])] };
+      return { nome: 'EG-Maintenance-paradas', linhas: [['Ordem', 'Data', 'Linha', 'Ativo', 'Equipamento', 'Causa', 'Minutos'], ...atuais().map(r => [r.ordem, data(r.dia), r.linha, r.id, r.nome, r.causa, r.min])] };
+    },
+    restaurar: () => memoria.apagar(CHAVE),
+    passeio: ['Um sistema para enxergar onde a linha para e por quê. Tudo aqui é simulado, pode mexer à vontade.', 'Disponibilidade, tempo parado, MTBF, MTTR e preventivas.', 'Escolha período, linha e equipamento.', 'Paradas, equipamentos críticos, preventivas, ordens, calendário e histórico.']
+  });
+})();

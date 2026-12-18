@@ -1,4 +1,253 @@
-const $=id=>document.getElementById(id),money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),num=n=>n.toLocaleString('pt-BR'),sum=(a,k)=>a.reduce((s,r)=>s+r[k],0),pct=n=>n.toFixed(1).replace('.',',')+'%',date=r=>`2026-${String(r.m).padStart(2,'0')}-${String(r.d).padStart(2,'0')}`,names=['Visão geral','Vendas e evolução','Setores e produtos','Formas de pagamento','Horários de movimento','Rentabilidade e metas','Histórico de vendas'],icons=['▦','↗','▤','▣','◷','◎','≡'],colors=['#008fca','#6675df','#19a98c','#e5a347','#a478d5','#ec759b'];let tab=0,drills=[],goal=90000;try{goal=Number(localStorage.getItem('eg-commerce-goal'))||goal;if(localStorage.getItem('eg-commerce-theme')==='dark')document.body.classList.add('dark')}catch(e){}
-function group(a,key,k='value'){let m=new Map;for(let r of a){let x=typeof key==='function'?key(r):r[key];m.set(x,(m.get(x)||0)+(k==='count'?1:k==='profit'?r.value-r.cost:r[k]))}return [...m].sort((a,b)=>b[1]-a[1])}function match(r){return ($('sector').value==='Todos'||r.sector===$('sector').value)&&($('pay').value==='Todos'||r.pay===$('pay').value)}function range(f,t){return data.filter(r=>date(r)>=f&&date(r)<=t&&match(r))}function current(){return range($('from').value,$('to').value)}function shift(s,n){let d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}function previous(){let f=$('from').value,t=$('to').value;if(!f||!t||f>t)return [];let n=Math.round((Date.parse(t)-Date.parse(f))/86400000)+1;return range(shift(f,-n),shift(f,-1))}function panel(t,sub,h){return `<section class="panel"><h2>${t}</h2><p>${sub}</p>${h}</section>`}function metric(t,v,b,icon){return `<div class="metric"><i>${icon}</i><small>${t}</small><strong>${v}</strong>${b}</div>`}function delta(v,b){return b?`<small class="${v>=b?'up':'down'}">${v>=b?'↑':'↓'} ${pct(Math.abs(v/b-1)*100)} vs. período anterior</small>`:'<small>Sem base anterior</small>'}function drill(label,a){let i=drills.push({label,a})-1;return `data-key="${i}" tabindex="0" role="button"`}function bars(g,a,key,fmt=money){if(!g.length)return '<p>Sem dados.</p>';let max=Math.max(1,...g.map(x=>x[1]));return g.map(([k,v])=>`<div class="barrow" ${drill(k,a.filter(r=>(typeof key==='function'?key(r):r[key])===k))}><span>${k}</span><div class="track"><div class="fill" style="width:${100*v/max}%"></div></div><b>${fmt(v)}</b></div>`).join('')}function ring(g,a,key){let total=g.reduce((s,x)=>s+x[1],0);if(!total)return '<p>Sem dados.</p>';let off=0;return `<div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="54" fill="none" stroke="var(--line)" stroke-width="22"/>${g.map(([k,v],i)=>{let n=v/total*100,o=off;off+=n;return `<circle ${drill(k,a.filter(r=>r[key]===k))} cx="75" cy="75" r="54" pathLength="100" fill="none" stroke="${colors[i%6]}" stroke-width="22" stroke-dasharray="${n} ${100-n}" stroke-dashoffset="${-o}" transform="rotate(-90 75 75)"><title>${k}: ${money(v)}</title></circle>`}).join('')}<text x="75" y="73" text-anchor="middle" fill="currentColor" font-size="12">Total</text><text x="75" y="90" text-anchor="middle" fill="currentColor" font-size="10">${money(total)}</text></svg><div class="legend">${g.map(([k,v],i)=>`<button ${drill(k,a.filter(r=>r[key]===k))}><span><i style="background:${colors[i%6]}"></i>${k}</span><b>${pct(v/total*100)}</b></button>`).join('')}</div></div>`}function trend(a){let key=$('period').value==='year'||(Date.parse($('to').value)-Date.parse($('from').value))/86400000>45?r=>date(r).slice(0,7):date;let g=group(a,key).sort((x,y)=>x[0].localeCompare(y[0]));if(!g.length)return '<p>Sem dados.</p>';let max=Math.max(...g.map(x=>x[1]))*1.15,w=660,h=250,x=i=>78+i*560/Math.max(1,g.length-1),y=v=>210-v/max*185,pts=g.map((r,i)=>`${x(i)},${y(r[1])}`).join(' ');return `<svg class="plot" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#009fda" stop-opacity=".28"/><stop offset="1" stop-color="#009fda" stop-opacity="0"/></linearGradient></defs>${[0,1,2,3,4].map(i=>`<path d="M78 ${y(max*i/4)}H640" stroke="var(--line)"/><text x="70" y="${y(max*i/4)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${money(max*i/4)}</text>`).join('')}<polygon points="${x(0)},210 ${pts} ${x(g.length-1)},210" fill="url(#area)"/><polyline points="${pts}" fill="none" stroke="#009fda" stroke-width="3" stroke-linejoin="round"/>${g.map(([k,v],i)=>`<circle ${drill(k,a.filter(r=>key(r)===k))} cx="${x(i)}" cy="${y(v)}" r="5" fill="#009fda"><title>${k}: ${money(v)}</title></circle>${i%Math.ceil(g.length/10)===0?`<text x="${x(i)}" y="232" text-anchor="middle" font-size="10" fill="var(--muted)">${k.slice(5)}</text>`:''}`).join('')}</svg>`}function table(a,id='sales'){return `<div class="tools"><input id="${id}q" placeholder="Pesquisar registros" aria-label="Pesquisar"><span id="${id}count"></span><button id="${id}prev">Anterior</button><button id="${id}next">Próxima</button></div><div class="scroll"><table id="${id}"><thead><tr>${['Data','Hora','Produto','Setor','Pagamento','Qtd.','Valor','Lucro bruto'].map((h,i)=>`<th data-sort="${i}">${h} ↕</th>`).join('')}</tr></thead><tbody></tbody></table></div>`}function bindTable(a,id='sales'){let el=$(id);if(!el)return;let page=0,sort=0,dir=-1;let vals=r=>[date(r),r.hour,r.product,r.sector,r.pay,r.qty,r.value,r.value-r.cost];function draw(){let q=$(id+'q').value.toLowerCase(),rows=a.filter(r=>vals(r).join(' ').toLowerCase().includes(q)).sort((a,b)=>{let x=vals(a)[sort],y=vals(b)[sort];return dir*(typeof x==='number'?x-y:String(x).localeCompare(String(y)))}),pages=Math.max(1,Math.ceil(rows.length/12));page=Math.min(page,pages-1);el.tBodies[0].innerHTML=rows.slice(page*12,page*12+12).map(r=>`<tr><td>${date(r).split('-').reverse().join('/')}</td><td>${r.hour}:00</td><td>${r.product}</td><td>${r.sector}</td><td>${r.pay}</td><td>${r.qty}</td><td>${money(r.value)}</td><td>${money(r.value-r.cost)}</td></tr>`).join('');$(id+'count').textContent=`${rows.length} registros · ${page+1}/${pages}`;$(id+'prev').disabled=!page;$(id+'next').disabled=page>=pages-1}$(id+'q').oninput=()=>{page=0;draw()};$(id+'prev').onclick=()=>{page--;draw()};$(id+'next').onclick=()=>{page++;draw()};el.querySelectorAll('th').forEach((th,i)=>th.onclick=()=>{dir=sort===i?-dir:1;sort=i;page=0;draw()});draw()}
-function render(){drills=[];let a=current(),b=previous(),v=sum(a,'value'),pv=sum(b,'value'),profit=v-sum(a,'cost'),ticket=a.length?v/a.length:0;let h='<div class="metrics">'+metric('Faturamento',money(v),delta(v,pv),'↗')+metric('Vendas',num(a.length),delta(a.length,b.length),'▤')+metric('Ticket médio',money(ticket),delta(ticket,b.length?pv/b.length:0),'◎')+metric('Margem bruta',pct(v?profit/v*100:0),`<small>${money(profit)} de lucro bruto</small>`,'◈')+'</div>';let products=group(a,'product'),sectors=group(a,'sector');if(tab===0)h+='<div class="cols">'+panel('Evolução do faturamento','Clique nos pontos para consultar as vendas.',trend(a))+panel('Participação por setor','Distribuição do faturamento',ring(sectors,a,'sector'))+'</div><div class="cols">'+panel('Produtos em destaque','Ranking por receita',bars(products,a,'product'))+panel('Formas de pagamento','Participação por meio de pagamento',ring(group(a,'pay'),a,'pay'))+'</div>';if(tab===1)h+=panel('Evolução das vendas','Detalhamento por data ou mês',trend(a))+panel('Vendas por dia','Quantidade de registros',bars(group(a,date,'count').sort((x,y)=>x[0].localeCompare(y[0])),a,date,num));if(tab===2)h+='<div class="cols">'+panel('Ranking por faturamento','Maior receita primeiro',bars(products,a,'product'))+panel('Menor volume vendido','Quantidade de itens em ordem crescente',bars(group(a,'product','qty').reverse(),a,'product',num))+'</div>'+panel('Desempenho por setor','Receita por categoria',bars(sectors,a,'sector'));if(tab===3)h+='<div class="cols">'+panel('Distribuição financeira','Receita por pagamento',ring(group(a,'pay'),a,'pay'))+panel('Volume de vendas','Quantidade por pagamento',bars(group(a,'pay','count'),a,'pay',num))+'</div>';if(tab===4)h+=panel('Horários de pico','Quantidade de vendas por hora simulada',bars(group(a,'hour','count').sort((x,y)=>x[0]-y[0]),a,'hour',num))+panel('Receita por horário','Clique para detalhar',bars(group(a,'hour'),a,'hour'));if(tab===5){let days=Math.max(0,(Date.parse($('to').value)-Date.parse($('from').value))/86400000+1),target=goal*days/30;h+=panel('Meta proporcional ao período','Meta mensal de referência, proporcional a 30 dias. Custos fictícios.',`<label>Meta mensal (R$)<input id="goal" type="number" min="1" value="${goal}"></label><p>${money(v)} de ${money(target||0)} · ${pct(target?v/target*100:0)}</p><div class="track"><div class="fill" style="width:${Math.min(100,target?v/target*100:0)}%"></div></div>`)+panel('Lucro bruto por produto','Receita menos custo simulado; não inclui despesas operacionais.',bars(group(a,'product','profit'),a,'product'))}if(tab===6)h+=panel('Histórico de vendas','Pesquisa, ordenação e paginação',table(a));$('content').innerHTML=h;bindTable(a);if($('goal'))$('goal').onchange=()=>{let n=Number($('goal').value);if(n>0){goal=n;try{localStorage.setItem('eg-commerce-goal',goal)}catch(e){}render()}}}
-function openDrill(i){let d=drills[i];if(!d)return;$('detailbody').innerHTML=`<h2>${d.label}</h2><p>${d.a.length} vendas · ${money(sum(d.a,'value'))}</p>`+table(d.a,'drill');$('detail').showModal();bindTable(d.a,'drill')}document.addEventListener('click',e=>{let el=e.target.closest('[data-key]');if(el)openDrill(+el.dataset.key)});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-key]:not(button)'))openDrill(+e.target.dataset.key)});$('close').onclick=()=>$('detail').close();$('nav').innerHTML=names.map((n,i)=>`<button data-tab="${i}"><span>${icons[i]}</span>${n}</button>`).join('');function go(i){tab=i;$('title').textContent=names[i];document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',+b.dataset.tab===i));render()}$('nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b){go(+b.dataset.tab);if(innerWidth<=700)document.body.classList.remove('collapsed')}};$('period').innerHTML='<option value="12">Dezembro</option><option value="11">Novembro</option><option value="year">Ano de 2026</option><option value="week">Últimos 7 dias</option><option value="custom">Personalizado</option>';for(let m=1;m<=10;m++)$('period').add(new Option(new Date(2026,m-1,1).toLocaleString('pt-BR',{month:'long'}),m));$('period').onchange=()=>{let p=$('period').value;if(p==='year'){$('from').value='2026-01-01';$('to').value='2026-12-14'}else if(p==='week'){$('from').value='2026-12-08';$('to').value='2026-12-14'}else if(p!=='custom'){$('from').value=`2026-${p.padStart(2,'0')}-01`;$('to').value=`2026-${p.padStart(2,'0')}-${p==='12'?14:new Date(2026,+p,0).getDate()}`}render()};for(let id of ['from','to','sector','pay'])$(id).onchange=()=>{if(id==='from'||id==='to')$('period').value='custom';render()};$('theme').onclick=()=>{document.body.classList.toggle('dark');try{localStorage.setItem('eg-commerce-theme',document.body.classList.contains('dark')?'dark':'light')}catch(e){}};$('menu').onclick=()=>document.body.classList.toggle('collapsed');$('print').onclick=()=>print();$('reset').onclick=()=>{try{localStorage.removeItem('eg-commerce-goal');localStorage.removeItem('eg-commerce-theme')}catch(e){}location.reload()};$('export').onclick=()=>{let rows=[['Data','Hora','Produto','Setor','Pagamento','Quantidade','Valor','Custo'],...current().map(r=>[date(r),r.hour,r.product,r.sector,r.pay,r.qty,r.value.toFixed(2).replace('.',','),r.cost.toFixed(2).replace('.',',')])],url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='EGTech-comercial.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};go(0);
+/* EG Commerce: vendas simuladas de 2026, até 14 de dezembro */
+(() => {
+  'use strict';
+  const { q, h, brl, brlCurto, num, dec, pct, vezes, data, dataCurta, diaDaSemana, somaDias, diasEntre, MES, SEMANA, partes,
+    memoria, linhas, colunas, barras, tabela, painel, dupla, duplaIgual, janela, campo, lista, dia, iniciar } = EG;
+
+  /* ---------- dados ----------
+     Saem sempre iguais porque o sorteio parte de uma semente fixa. */
+  const PRODUTOS = [
+    ['Ração premium', 'Alimentação', 129.9], ['Petisco', 'Alimentação', 24.9], ['Coleira', 'Acessórios', 49.9],
+    ['Brinquedo', 'Acessórios', 35], ['Shampoo', 'Higiene', 32.5], ['Tapete higiênico', 'Higiene', 69.9]
+  ];
+  const CUSTO = { 'Alimentação': .72, 'Higiene': .58, 'Acessórios': .51 };
+  const FIM = '2026-12-14';
+
+  let semente = 4217;
+  const sorteio = () => (semente = (Math.imul(semente, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const entre = (a, b) => a + Math.floor(sorteio() * (b - a + 1));
+  const um = opcoes => opcoes[entre(0, opcoes.length - 1)];
+  const centavos = n => Math.round(n * 100) / 100;
+  const dois = n => String(n).padStart(2, '0');
+
+  const vendas = [];
+  for (let m = 1; m <= 12; m++) {
+    const dias = m === 12 ? 14 : new Date(2026, m, 0).getDate();
+    for (let d = 1; d <= dias; d++) {
+      const semana = new Date(2026, m - 1, d).getDay();
+      const quantas = Math.round(entre(15, 34) * (semana === 6 ? 1.35 : semana === 0 ? .55 : 1) * (m === 12 ? 1.12 : 1));
+      for (let i = 0; i < quantas; i++) {
+        const [produto, setor, preco] = um([PRODUTOS[0], PRODUTOS[0], PRODUTOS[1], PRODUTOS[1], ...PRODUTOS]);
+        const qtd = um([1, 1, 1, 2, 2, 3, 4]);
+        const hora = um([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 18, 19]);
+        const pagamento = um(['Pix', 'Pix', 'Pix', 'Crédito', 'Crédito', 'Débito', 'Dinheiro']);
+        vendas.push({ dia: `2026-${dois(m)}-${dois(d)}`, hora, produto, setor, pagamento, qtd, valor: centavos(preco * qtd), custo: centavos(preco * qtd * CUSTO[setor]) });
+      }
+    }
+  }
+
+  /* ---------- contas ---------- */
+
+  const soma = (l, campo) => l.reduce((s, v) => s + (typeof campo === 'function' ? campo(v) : v[campo]), 0);
+  function agrupar(l, chave, medida = 'valor') {
+    const grupos = new Map();
+    for (const v of l) {
+      const k = typeof chave === 'function' ? chave(v) : v[chave];
+      if (!grupos.has(k)) grupos.set(k, { nome: k, v: 0, vendas: [] });
+      const g = grupos.get(k);
+      g.v += medida === 'conta' ? 1 : medida === 'lucro' ? v.valor - v.custo : v[medida];
+      g.vendas.push(v);
+    }
+    return [...grupos.values()].sort((a, b) => b.v - a.v);
+  }
+
+  let meta = Number(memoria.ler('eg-commerce-goal')) || 90000;
+  const f = {};
+  const passa = v => (f.setor.value === 'Todos' || v.setor === f.setor.value) && (f.pagamento.value === 'Todos' || v.pagamento === f.pagamento.value);
+  const recorte = (de, ate) => vendas.filter(v => v.dia >= de && v.dia <= ate && passa(v));
+  const atuais = () => recorte(f.de.value, f.ate.value);
+  function anteriores() {
+    const de = f.de.value, ate = f.ate.value;
+    if (!de || !ate || de > ate) return [];
+    const n = diasEntre(de, ate);
+    return recorte(somaDias(de, -n), somaDias(de, -1));
+  }
+  const duracao = () => f.de.value && f.ate.value && f.de.value <= f.ate.value ? diasEntre(f.de.value, f.ate.value) : 0;
+
+  /* Um item por dia; acima de 45 dias, um por mês */
+  function noTempo(l, medida) {
+    const porMes = duracao() > 45, mapa = new Map(agrupar(l, v => porMes ? v.dia.slice(0, 7) : v.dia, medida).map(g => [g.nome, g]));
+    const chaves = [];
+    for (let d = f.de.value; d <= f.ate.value && duracao(); d = somaDias(d, 1)) { const k = porMes ? d.slice(0, 7) : d; if (chaves[chaves.length - 1] !== k) chaves.push(k); }
+    return chaves.map(k => {
+      const g = mapa.get(k) || { v: 0, vendas: [] };
+      const titulo = porMes ? `${MES[partes(k)[1] - 1]} de 2026` : `${diaDaSemana(k)}, ${data(k)}`;
+      return { curto: dataCurta(k), titulo, v: g.v, vendas: g.vendas };
+    });
+  }
+
+  /* ---------- telas ---------- */
+
+  const COLUNAS = [{ t: 'Data', f: data }, { t: 'Hora', f: n => n + 'h' }, { t: 'Produto' }, { t: 'Setor' }, { t: 'Pagamento' }, { t: 'Qtd.', n: 1 }, { t: 'Valor', n: 1, f: brl }, { t: 'Lucro bruto', n: 1, f: brl }];
+  const registro = v => [v.dia, v.hora, v.produto, v.setor, v.pagamento, v.qtd, v.valor, v.valor - v.custo];
+  const registros = l => tabela({ colunas: COLUNAS, linhas: l.map(registro), busca: true, ordem: [0, -1], descreve: 'venda', plural: 'vendas' });
+  const abrir = (titulo, l) => l.length && janela({ titulo, sub: `${vezes(l.length, 'venda', 'vendas')}, ${brl(soma(l, 'valor'))}`, corpo: registros(l) });
+
+  const ranking = (grupos, valor, extra) => barras({ itens: grupos, valor, parte: extra !== false, abrir: i => abrir(String(grupos[i].nome), grupos[i].vendas) });
+  const emTabela = (nome, medida, grupos, formato = brl) => ({ colunas: [{ t: nome }, { t: medida, n: 1, f: formato }], linhas: grupos.map(g => [g.titulo || g.nome, g.v]), plural: 'linhas', descreve: 'linha' });
+
+  function evolucao(l) {
+    const itens = noTempo(l);
+    return painel({ titulo: 'Evolução do faturamento', sub: 'Clique em um ponto para abrir as vendas daquele período.',
+      corpo: l.length ? linhas({ rotulo: 'Evolução do faturamento', itens: itens.map(i => ({ ...i, v: [i.v] })), series: [{ nome: 'Faturamento', cor: 'var(--serie)' }], eixo: brlCurto, valor: brl, abrir: i => abrir(itens[i].titulo, itens[i].vendas) }) : EG.vazio(),
+      dados: emTabela('Período', 'Faturamento', itens) });
+  }
+
+  /* Das 8h às 20h, uma coluna por hora */
+  function porHora(l, medida) {
+    const mapa = new Map(agrupar(l, 'hora', medida).map(g => [g.nome, g]));
+    return Array.from({ length: 12 }, (_, i) => {
+      const k = i + 8, g = mapa.get(k) || { v: 0, vendas: [] };
+      return { nome: k + 'h', curto: k + 'h', titulo: `Das ${k}h às ${k + 1}h`, v: g.v, vendas: g.vendas };
+    });
+  }
+  const graficoPorHora = (itens, medida, altura) => itens.some(i => i.v)
+    ? colunas({ rotulo: medida === 'conta' ? 'Vendas por hora' : 'Receita por hora', itens, altura, eixo: medida === 'conta' ? num : brlCurto, valor: medida === 'conta' ? n => vezes(n, 'venda', 'vendas') : brl, abrir: i => abrir(itens[i].titulo, itens[i].vendas) })
+    : EG.vazio();
+
+  function resumo() {
+    const a = atuais(), b = anteriores(), v = soma(a, 'valor'), bv = soma(b, 'valor'), lucro = v - soma(a, 'custo');
+    const ticket = a.length ? v / a.length : 0, bt = b.length ? bv / b.length : 0;
+    return { a, b, v, bv, lucro, ticket, bt };
+  }
+  function contra(nome, valor, agora, antes) {
+    if (!antes) return { nome, valor, nota: 'Sem período anterior para comparar' };
+    const sobe = agora >= antes;
+    return { nome, valor, sentido: sobe ? 'sobe' : 'desce', bom: sobe, nota: `${pct(Math.abs(agora / antes - 1) * 100)} ${sobe ? 'acima' : 'abaixo'} do período anterior` };
+  }
+  function indicadores() {
+    const r = resumo();
+    return [
+      contra('Faturamento', brl(r.v), r.v, r.bv), contra('Vendas', num(r.a.length), r.a.length, r.b.length), contra('Ticket médio', brl(r.ticket), r.ticket, r.bt),
+      { nome: 'Margem bruta', valor: pct(r.v ? 100 * r.lucro / r.v : 0), nota: `${brl(r.lucro)} de lucro bruto` }
+    ];
+  }
+  const semVendas = 'Nenhuma venda com esses filtros.';
+  const lider = (l, chave, medida) => agrupar(l, chave, medida)[0];
+  const parteDe = (g, l, medida = 'valor') => pct(100 * g.v / (medida === 'conta' ? l.length : soma(l, medida)), 0);
+
+  const abas = [
+    { id: 'geral', nome: 'Visão geral', indicadores,
+      leitura() {
+        const r = resumo(); if (!r.a.length) return semVendas;
+        const melhor = lider(r.a, 'dia'), dif = r.bv ? (r.v / r.bv - 1) * 100 : null;
+        return `${brl(r.v)} em ${vezes(r.a.length, 'venda', 'vendas')}` + (dif === null ? '. ' : `, ${pct(Math.abs(dif))} ${dif >= 0 ? 'acima' : 'abaixo'} dos ${duracao()} dias anteriores. `) +
+          `O melhor dia foi ${diaDaSemana(melhor.nome)}, ${data(melhor.nome).slice(0, 5)}, com ${brl(melhor.v)}.`;
+      },
+      ver() {
+        const a = atuais(), horas = porHora(a, 'conta');
+        return dupla(
+          h('div', {}, evolucao(a), painel({ titulo: 'Produtos', sub: 'Do que mais fatura ao que menos fatura.', corpo: ranking(agrupar(a, 'produto'), brl) })),
+          h('div', {},
+            painel({ titulo: 'Faturamento por setor', sub: 'Clique para ver as vendas de cada setor.', corpo: ranking(agrupar(a, 'setor'), brl) }),
+            painel({ titulo: 'Vendas por hora', sub: 'Quando a operação mais precisa de gente.', corpo: graficoPorHora(horas, 'conta', 210), dados: emTabela('Horário', 'Vendas', horas, num) }),
+            painel({ titulo: 'Formas de pagamento', sub: 'Participação no valor vendido.', corpo: ranking(agrupar(a, 'pagamento'), brl) })));
+      } },
+
+    { id: 'vendas', nome: 'Vendas e evolução', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return semVendas;
+        const n = duracao(), porDia = agrupar(a, v => diaDaSemana(v.dia)).map(g => ({ ...g, media: g.v / new Set(g.vendas.map(v => v.dia)).size })).sort((x, y) => y.media - x.media);
+        return `Média de ${brl(soma(a, 'valor') / n)} por dia.` + (n >= 7 ? ` O dia mais forte da semana é ${porDia[0].nome}, com ${brl(porDia[0].media)} em média.` : '');
+      },
+      ver() {
+        const a = atuais(), itens = noTempo(a, 'conta');
+        const semana = SEMANA.map((nome, i) => { const l = a.filter(v => new Date(v.dia + 'T12:00:00Z').getUTCDay() === i), dias = new Set(l.map(v => v.dia)).size; return { nome, titulo: nome, curto: nome.slice(0, 3), v: dias ? soma(l, 'valor') / dias : 0, vendas: l }; });
+        return [evolucao(a), duplaIgual(
+          painel({ titulo: 'Quantidade de vendas', sub: duracao() > 45 ? 'Registros por mês.' : 'Registros por dia.', corpo: colunas({ rotulo: 'Quantidade de vendas', itens, eixo: num, valor: n => vezes(n, 'venda', 'vendas'), abrir: i => abrir(itens[i].titulo, itens[i].vendas) }), dados: emTabela('Período', 'Vendas', itens, num) }),
+          painel({ titulo: 'Média por dia da semana', sub: 'Faturamento médio de cada dia no período.', corpo: colunas({ rotulo: 'Faturamento médio por dia da semana', itens: semana, eixo: brlCurto, valor: brl, abrir: i => abrir(semana[i].nome, semana[i].vendas) }), dados: emTabela('Dia', 'Média', semana) }))];
+      } },
+
+    { id: 'produtos', nome: 'Setores e produtos', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return semVendas;
+        const p = lider(a, 'produto'), s = lider(a, 'setor');
+        return `${p.nome} responde por ${parteDe(p, a)} do faturamento. O setor ${s.nome} soma ${parteDe(s, a)}.`;
+      },
+      ver() {
+        const a = atuais(), qtd = agrupar(a, 'produto', 'qtd').reverse();
+        return [duplaIgual(painel({ titulo: 'Ranking por faturamento', sub: 'Maior receita primeiro.', corpo: ranking(agrupar(a, 'produto'), brl) }),
+          painel({ titulo: 'Menor volume vendido', sub: 'Unidades, do que menos sai ao que mais sai.', corpo: ranking(qtd, n => vezes(n, 'unidade', 'unidades'), false) })),
+        painel({ titulo: 'Desempenho por setor', sub: 'Receita de cada categoria.', corpo: ranking(agrupar(a, 'setor'), brl) })];
+      } },
+
+    { id: 'pagamentos', nome: 'Formas de pagamento', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return semVendas;
+        const g = lider(a, 'pagamento'), n = lider(a, 'pagamento', 'conta');
+        return g.nome === n.nome ? `${g.nome} é a forma mais usada: ${parteDe(n, a, 'conta')} das vendas e ${parteDe(g, a)} do valor.` : `${n.nome} aparece em mais vendas (${parteDe(n, a, 'conta')}), mas ${g.nome} soma o maior valor (${parteDe(g, a)}).`;
+      },
+      ver() {
+        const a = atuais();
+        return duplaIgual(painel({ titulo: 'Valor por forma de pagamento', sub: 'Receita no período.', corpo: ranking(agrupar(a, 'pagamento'), brl) }),
+          painel({ titulo: 'Quantidade por forma de pagamento', sub: 'Número de vendas.', corpo: ranking(agrupar(a, 'pagamento', 'conta'), n => vezes(n, 'venda', 'vendas')) }));
+      } },
+
+    { id: 'horarios', nome: 'Horários de movimento', indicadores,
+      leitura() {
+        const a = atuais(); if (!a.length) return semVendas;
+        const g = agrupar(a, 'hora', 'conta'), fraco = g[g.length - 1];
+        return `O pico é às ${g[0].nome}h: ${vezes(g[0].v, 'venda', 'vendas')}, ${parteDe(g[0], a, 'conta')} do total.` + (g.length > 1 ? ` O movimento mais fraco é às ${fraco.nome}h, com ${num(fraco.v)}.` : '');
+      },
+      ver() {
+        const a = atuais(), n = porHora(a, 'conta'), v = porHora(a, 'valor');
+        return [painel({ titulo: 'Vendas por hora', sub: 'Quantas vendas saem em cada horário.', corpo: graficoPorHora(n, 'conta'), dados: emTabela('Horário', 'Vendas', n, num) }),
+          painel({ titulo: 'Receita por hora', sub: 'Quanto entra em cada horário.', corpo: graficoPorHora(v, 'valor'), dados: emTabela('Horário', 'Receita', v) })];
+      } },
+
+    { id: 'metas', nome: 'Rentabilidade e metas', indicadores,
+      leitura() {
+        const v = soma(atuais(), 'valor'), alvo = meta * duracao() / 30;
+        if (!alvo) return 'Escolha um período válido para calcular a meta.';
+        return v >= alvo ? `Meta proporcional batida, com folga de ${brl(v - alvo)}.` : `Faltam ${brl(alvo - v)} para a meta proporcional aos ${duracao()} dias do período.`;
+      },
+      ver() {
+        const a = atuais(), v = soma(a, 'valor'), alvo = meta * duracao() / 30, lucros = agrupar(a, 'produto', 'lucro');
+        const campoMeta = h('input', { classe: 'entrada', id: 'meta', type: 'number', min: 1, step: 100, value: meta, onchange: ev => { const n = Number(ev.target.value); if (n > 0) { meta = n; memoria.gravar('eg-commerce-goal', n); sistema.desenhar(); } else ev.target.value = meta; } });
+        return duplaIgual(
+          painel({ titulo: 'Meta do período', sub: 'A meta mensal é dividida por 30 e multiplicada pelos dias escolhidos.', corpo: h('div', { classe: 'medidor' },
+            h('div', { classe: 'formulario' }, h('label', {}, 'Meta mensal em reais', campoMeta)),
+            h('span', { classe: 'trilho' }, h('span', { classe: 'cheio', estilo: `width:${Math.min(100, alvo ? 100 * v / alvo : 0)}%` })),
+            h('p', {}, h('b', {}, pct(alvo ? 100 * v / alvo : 0)), ` da meta: ${brl(v)} de ${brl(alvo)}.`)) }),
+          painel({ titulo: 'Lucro bruto por produto', sub: 'Receita menos custo simulado. Não inclui despesas da operação.', corpo: ranking(lucros, brl) }));
+      } },
+
+    { id: 'historico', nome: 'Histórico de vendas', indicadores,
+      leitura: () => { const a = atuais(); return a.length ? `${vezes(a.length, 'venda registrada', 'vendas registradas')} no período. Busque por produto, setor ou forma de pagamento.` : semVendas; },
+      ver: () => painel({ titulo: 'Todas as vendas', corpo: registros(atuais()) }) }
+  ];
+
+  /* ---------- filtros ---------- */
+
+  function filtros(redesenhar) {
+    const meses = Array.from({ length: 10 }, (_, i) => [String(10 - i), MES[9 - i][0].toUpperCase() + MES[9 - i].slice(1)]);
+    const manual = () => { f.periodo.value = 'livre'; redesenhar(); };
+    f.periodo = lista('periodo', [['12', 'Dezembro'], ['semana', 'Últimos 7 dias'], ['11', 'Novembro'], ...meses, ['ano', 'Ano de 2026'], ['livre', 'Personalizado']], () => {
+      const p = f.periodo.value;
+      if (p === 'ano') [f.de.value, f.ate.value] = ['2026-01-01', FIM];
+      else if (p === 'semana') [f.de.value, f.ate.value] = ['2026-12-08', FIM];
+      else if (p !== 'livre') [f.de.value, f.ate.value] = [`2026-${p.padStart(2, '0')}-01`, p === '12' ? FIM : `2026-${p.padStart(2, '0')}-${new Date(2026, +p, 0).getDate()}`];
+      redesenhar();
+    });
+    f.de = dia('de', '2026-12-01', manual);
+    f.ate = dia('ate', FIM, manual);
+    f.setor = lista('setor', ['Todos', 'Alimentação', 'Acessórios', 'Higiene'], redesenhar);
+    f.pagamento = lista('pagamento', ['Todos', 'Pix', 'Crédito', 'Débito', 'Dinheiro'], redesenhar);
+    return h('div', { classe: 'filtros', role: 'group', 'aria-label': 'Filtros' }, campo('Período', f.periodo, true), campo('De', f.de), campo('Até', f.ate), campo('Setor', f.setor), campo('Pagamento', f.pagamento));
+  }
+
+  const sistema = iniciar({
+    id: 'comercial', nome: 'EG Commerce', abas, filtros,
+    rodape: 'Dados fictícios de 2026, até 14 de dezembro. Nenhuma venda real aparece aqui.',
+    avisos() {
+      const r = resumo(), l = [];
+      if (r.bv) l.push(['Faturamento comparado', `${pct(Math.abs(r.v / r.bv - 1) * 100)} ${r.v >= r.bv ? 'acima' : 'abaixo'} do período anterior.`, 1]);
+      const alvo = meta * duracao() / 30;
+      if (alvo && r.v < alvo) l.push(['Meta em aberto', `Faltam ${brl(alvo - r.v)} para a meta proporcional do período.`, 5]);
+      return l;
+    },
+    exportar: () => ({ nome: 'EG-Commerce-vendas', linhas: [['Data', 'Hora', 'Produto', 'Setor', 'Pagamento', 'Quantidade', 'Valor', 'Custo'], ...atuais().map(v => [data(v.dia), v.hora, v.produto, v.setor, v.pagamento, v.qtd, v.valor.toFixed(2).replace('.', ','), v.custo.toFixed(2).replace('.', ',')])] }),
+    restaurar: () => memoria.apagar('eg-commerce-goal'),
+    passeio: ['Um sistema para acompanhar vendas. Tudo aqui é simulado, pode mexer à vontade.', 'Faturamento, vendas, ticket médio e margem, sempre comparados com o período anterior.', 'Período, setor e forma de pagamento mudam a tela inteira.', 'Produtos, horários, pagamentos, metas e o histórico completo.']
+  });
+})();
