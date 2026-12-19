@@ -335,14 +335,13 @@ html:not(.com-3d) .passo + .passo .palco { display: none; }
 .folha .falta { border-color: var(--vermelho) !important; }
 .erro:empty { display: none; }
 .mensagem .erro { margin-top: 14px; padding: 10px 14px; border-radius: 6px; background: #fff; color: var(--vermelho); font-weight: 600; }
-.envio { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 22px; }
-.envio .botao[aria-disabled="true"] { opacity: .7; cursor: progress; }
-#m-recado { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; font-weight: 500; }
+.envio { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 16px; margin-top: 22px; }
+.envio > .botao { flex: 1 1 236px; }
+#m-recado { flex: 1 1 100%; font-weight: 500; }
 #m-recado:empty { display: none; }
-#m-recado.inteiro { flex-basis: 100%; }
-#m-recado p { flex: 1 1 100%; overflow-wrap: anywhere; }
 .entrega { margin-top: 20px; max-width: 34em; }
-.isca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.entrega + .entrega { margin-top: 12px; }
+.entrega a { font-weight: 600; overflow-wrap: anywhere; }
 
 
 /* ========== Rodapé ========== */
@@ -350,9 +349,9 @@ html:not(.com-3d) .passo + .passo .palco { display: none; }
 .rodape { position: relative; z-index: 2; padding: clamp(52px, 6vw, 92px) 0 84px; background: #03202e; color: #c3d8e2; font-size: 17px; }
 .rodape .miolo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 44px clamp(32px, 6vw, 96px); }
 .rodape .assinatura { display: block; width: min(440px, 100%); }
-.colunas { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 32px 28px; }
+.colunas { display: grid; grid-template-columns: repeat(2, max-content) minmax(min-content, max-content); justify-content: space-between; gap: 32px 28px; }
 .colunas h2 { margin-bottom: 12px; font: 600 17px/1.3 var(--texto); letter-spacing: 0; color: #fff; }
-.colunas li { padding: 5px 0; }
+.colunas li { max-width: 13em; padding: 5px 0; }
 .colunas a { text-decoration: none; }
 .colunas a:hover { color: #fff; text-decoration: underline; }
 .so-nas-festas { display: none; }
@@ -403,6 +402,7 @@ html:not(.com-3d) .passo + .passo .palco { display: none; }
   .leitura { grid-column: 2 / 14; grid-row: 4; padding: 22px 0 0; max-width: 620px; }
   .integracoes .miudo { grid-row: 5; }
   .integracoes { grid-template-rows: auto; }
+  .rodape .miolo { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 }
 
 @media (max-width: 980px) {
@@ -492,10 +492,11 @@ html:not(.com-3d) .passo + .passo .palco { display: none; }
   .reg span:nth-child(5) { order: -1; font-weight: 600; text-align: right; }
   .reg span:nth-child(1) { grid-column: 1; }
   .validado .conferir { padding: 10px; }
-  .envio > .botao { flex: 1 1 100%; }
   .folha .linha { flex-wrap: wrap; gap: 0 .4em; }
   .folha .linha input, .folha .linha select { flex-basis: 100%; }
-  .colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  .colunas > :last-child { grid-column: 1 / -1; }
+  .colunas li { max-width: none; }
   #janela .barra a { display: none; }
 }
 

@@ -295,7 +295,7 @@ function criarCenas(E, K) {
       }
     },
     tocar(raio, ponto) { for (const a of this.l.letras) if (ponto && Math.abs(a.x - ponto.x) < a.s * .6) a.nasce = .5; return tocarLetra(this)(raio, ponto); },
-    /* mensagem enviada: o letreiro pisca inteiro e as letras pulam */
+    /* mensagem pronta no WhatsApp: o letreiro pisca inteiro e as letras pulam */
     comemorar() { this.l.letras.forEach((a, i) => { a.nasce = .5 - i * .05; a.p.v += 5; }); }
   });
 

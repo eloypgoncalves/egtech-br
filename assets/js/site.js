@@ -321,34 +321,41 @@
   montarCenario();
   irParaEtapa(0);
 
-  /* ---------- pedido de orçamento: vai por e-mail ou pelo Direct do Instagram ----------
-     O e-mail que recebe está no action do formulário e o endereço do Direct no botão, os dois no index.html. */
+  /* ---------- pedido de orçamento: vai pelo WhatsApp ou pelo Direct do Instagram ----------
+     Os endereços ficam no index.html: o número do WhatsApp no action do formulário, o Direct no botão e o e-mail no link de baixo. */
 
-  const form = q('#orcamento'), campo = nome => form.elements[nome], enviar = q('#m-enviar'), recado = q('#m-recado'), erro = q('#m-erro'), ROTULO = enviar.textContent;
-  const v = c => campo(c).value.trim(), dizer = frase => { recado.classList.remove('inteiro'); recado.textContent = frase; };
+  const form = q('#orcamento'), campo = nome => form.elements[nome], recado = q('#m-recado'), erro = q('#m-erro'), carta = q('#m-carta');
+  const v = c => campo(c).value.trim(), dizer = (...partes) => recado.replaceChildren(...partes);
   form.noValidate = true;
   todos('[data-servico]').forEach(a => a.addEventListener('click', () => { campo('servico').value = a.dataset.servico; }));
 
-  const FALTA = { nome: 'o seu nome', projeto: 'o que você precisa', email: 'o seu e-mail' };
-  const emFrase = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0];
+  const FALTA = { nome: 'o seu nome', projeto: 'o que você precisa' };
   const marcar = (c, errado) => { campo(c).classList.toggle('falta', errado); if (errado) campo(c).setAttribute('aria-invalid', 'true'); else campo(c).removeAttribute('aria-invalid'); };
   function conferir() {
-    const vazios = Object.keys(FALTA).filter(c => !v(c)), torto = !vazios.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'));
-    for (const c in FALTA) marcar(c, vazios.includes(c) || (torto && c === 'email'));
-    erro.textContent = [vazios.length && `Falta escrever ${emFrase(vazios.map(c => FALTA[c]))}.`, torto && 'Confira o seu e-mail, ele parece incompleto.'].filter(Boolean).join(' ');
-    if (vazios.length || torto) campo(vazios[0] || 'email').focus();
-    return !vazios.length && !torto;
+    const vazios = Object.keys(FALTA).filter(c => !v(c));
+    for (const c in FALTA) marcar(c, vazios.includes(c));
+    erro.textContent = vazios.length ? `Falta escrever ${vazios.map(c => FALTA[c]).join(' e ')}.` : '';
+    if (vazios.length) { dizer(); campo(vazios[0]).focus(); }
+    return !vazios.length;
   }
-  form.addEventListener('input', ev => { if (ev.target.name in FALTA) marcar(ev.target.name, false); erro.textContent = ''; });
+  function limpar() { for (const c in FALTA) marcar(c, false); erro.textContent = ''; }
+  /* O tamanho dos campos está no index.html. A mensagem inteira precisa caber no link do WhatsApp (2048 no Windows) e no Direct (1000) */
+  form.addEventListener('input', ev => {
+    const c = ev.target, cheio = c.name === 'projeto' && c.value.length >= c.maxLength;
+    if (c.name in FALTA) marcar(c.name, false);
+    erro.textContent = '';
+    if (cheio) dizer(`Este campo vai até ${c.maxLength} letras. O resto dá para contar na conversa.`); else dizer();
+  });
 
   /* A mensagem por extenso, com o que já foi preenchido */
+  const comecou = () => ['nome', 'empresa', 'projeto'].some(v);
   function porExtenso() {
     const quem = v('nome'), firma = v('empresa');
     return ['Olá, EG Tech! Gostaria de solicitar um orçamento.', [quem ? `Meu nome é ${quem}${firma ? `, da ${firma}` : ''}.` : firma && `Sou da empresa ${firma}.`, `Tenho interesse em: ${v('servico')}.`].filter(Boolean).join('\n'),
-      v('projeto') && `O que eu preciso: ${v('projeto')}`, v('email') && `Podem me responder em ${v('email')}.`].filter(Boolean).join('\n\n');
+      v('projeto') && `O que eu preciso: ${v('projeto')}`].filter(Boolean).join('\n\n');
   }
   function copiar(texto) {
-    const area = document.createElement('textarea');
+    const area = document.createElement('textarea'), antes = document.activeElement;
     area.value = texto;
     area.setAttribute('readonly', '');
     area.style.cssText = 'position:fixed;top:0;left:-200vw';
@@ -357,43 +364,35 @@
     let copiou = false;
     try { copiou = document.execCommand('copy'); } catch { /* tenta pelo caminho novo */ }
     area.remove();
+    /* quem navega pelo teclado continua no botão. Campo de texto não: reabriria o teclado do celular */
+    if (antes.matches('a, button')) antes.focus({ preventScroll: true });
     if (copiou) return Promise.resolve();
     return navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject();
   }
+
+  /* O WhatsApp abre com a mensagem já escrita. Ela também vai copiada, para o caso de o aplicativo abrir vazio */
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!conferir()) return;
+    const texto = porExtenso(), a = document.createElement('a');
+    a.href = `${form.action}?text=${encodeURIComponent(texto)}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Abrir\u00a0de\u00a0novo';
+    copiar(texto).catch(() => {});
+    dizer('A mensagem está pronta no WhatsApp, é só enviar. Não\u00a0abriu?\u00a0', a); a.click();
+    if (palco && palco === vivo && palco.id === 'contato' && !palco.parado) X.cenas.contato.comemorar();
+  });
   /* O Instagram não recebe texto pronto por link: a mensagem vai copiada, e o link abre a conversa em outra aba */
   q('#m-direct').addEventListener('click', () => {
-    for (const c in FALTA) marcar(c, false);
-    erro.textContent = '';
-    if (!['nome', 'empresa', 'projeto'].some(v)) return dizer('O Direct abriu em outra aba. É só escrever por lá.');
+    limpar();
+    if (!comecou()) return dizer('O Direct abriu em outra aba. É só escrever por lá.');
     copiar(porExtenso()).then(() => dizer('Mensagem copiada. No Direct, é só colar e enviar.'), () => dizer('O navegador não deixou copiar. O Direct abriu em outra aba, escreva por lá.'));
   });
-  /* Se o e-mail não sair daqui: a mesma mensagem, pronta para sair do e-mail de quem escreveu */
-  function oferecerSaida(assunto, texto) {
-    const para = form.action.split('/').pop(), p = document.createElement('p'), abre = document.createElement('a'), copia = document.createElement('button');
-    p.textContent = 'Não foi possível enviar daqui. A mensagem está pronta: mande do seu e-\u2060mail para ' + para + ' ou use o Direct.';
-    abre.className = 'botao leve'; abre.textContent = 'Abrir no meu e-mail'; abre.href = `mailto:${para}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
-    copia.type = 'button'; copia.className = 'ligacao'; copia.textContent = 'Copiar a mensagem';
-    copia.addEventListener('click', () => copiar(texto).then(() => { copia.textContent = 'Mensagem copiada'; }, () => { copia.textContent = 'O navegador não deixou copiar'; }));
-    recado.replaceChildren(p, abre, copia); recado.classList.add('inteiro');
-  }
-  let enviando = false;
-  form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    if (enviando || !conferir()) return;
-    const quem = v('nome'), firma = v('empresa'), assunto = `Pedido de orçamento: ${quem}${firma ? `, da ${firma}` : ''}`;
-    const corta = new AbortController(), prazo = setTimeout(() => corta.abort(), 15000); let foi = false;
-    enviando = true; enviar.setAttribute('aria-disabled', 'true'); enviar.textContent = 'Enviando...'; dizer('');
-    try {
-      const r = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
-        method: 'POST', signal: corta.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ _subject: assunto, _replyto: v('email'), _template: 'table', _captcha: 'false', _honey: v('_honey'), nome: quem, email: v('email'), empresa: firma || 'não informada', interesse: v('servico'), mensagem: v('projeto') })
-      });
-      foi = r.ok && String((await r.json()).success) === 'true';
-    } catch { /* sem internet, página aberta direto do arquivo ou serviço fora do ar */ }
-    clearTimeout(prazo); enviando = false; enviar.removeAttribute('aria-disabled'); enviar.textContent = ROTULO;
-    if (!foi) return oferecerSaida(assunto, porExtenso());
-    dizer(`Mensagem enviada. A resposta vai para ${v('email')}.`); campo('projeto').value = '';
-    if (palco && palco === vivo && palco.id === 'contato' && !palco.parado) X.cenas.contato.comemorar();
+  /* Quem prefere e-mail leva junto o que já escreveu. O Windows recusa link de e-mail muito comprido: nesse caso o texto vai copiado */
+  const CARTA = carta.href;
+  carta.addEventListener('click', () => {
+    limpar(); carta.href = CARTA; if (!comecou()) return;
+    const texto = porExtenso(), longo = encodeURIComponent(texto).length > 1700, quem = [v('nome'), v('empresa')].filter(Boolean).join(', ');
+    if (longo) copiar(texto).catch(() => {});
+    carta.href = `${CARTA.split('?')[0]}?subject=${encodeURIComponent('Pedido de orçamento' + (quem && ': ' + quem))}&body=${encodeURIComponent(longo ? 'A mensagem já foi copiada. É só colar aqui.' : texto.replace(/\n/g, '\r\n'))}`;
   });
   empresa.addEventListener('input', depois(320, () => atualizar('contato')));
 

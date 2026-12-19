@@ -4,20 +4,15 @@ COMO PUBLICAR
 Envie todo o conteúdo desta pasta para a hospedagem, mantendo as subpastas.
 A página inicial é o index.html. Não precisa de instalação, banco de dados nem licença paga.
 É HTML, CSS e JavaScript. A única biblioteca é a three.js, gratuita (licença MIT), que já vai
-na pasta. O site só fala com um servidor de fora quando alguém envia o formulário de contato.
+na pasta. O site não fala com nenhum servidor de fora.
 
-PARA RECEBER OS PEDIDOS POR E-MAIL (uma vez só)
-1. Com o site já no ar, no seu domínio, preencha o formulário de contato e clique em "Enviar por e-mail".
-2. O serviço FormSubmit manda um e-mail de ativação para egtechbrasil@gmail.com. Olhe também o spam.
-3. Clique no botão de ativação desse e-mail e envie um segundo teste. Ele deve chegar.
-Esse primeiro envio serve só para ativar: a página vai dizer que não foi possível enviar.
-O envio não funciona com o arquivo aberto direto do computador, só com o site publicado.
-Para trocar o endereço que recebe, procure por "egtechbrasil@gmail.com" no index.html e ative de novo.
-O FormSubmit guarda uma cópia das mensagens por 30 dias. Isso está escrito embaixo do formulário.
-
-DIRECT DO INSTAGRAM
-O botão "Abrir o Direct do Instagram" copia a mensagem do formulário e abre a conversa com @egtech.br.
-Não precisa ativar nada. Para trocar o perfil, procure por "ig.me/m/egtech.br" no index.html.
+CONTATO
+"Enviar pelo WhatsApp" abre a conversa com a mensagem do formulário já escrita. O visitante só toca em enviar.
+Para trocar o número, procure por "5519997957157" no index.html. Ele aparece uma vez só: 55 é o Brasil, 19 é o DDD.
+"Copiar e abrir o Direct" copia a mensagem do formulário e abre a conversa com @egtech.br.
+Para trocar o perfil, procure por "ig.me/m/egtech.br" no index.html.
+O e-mail aparece como link embaixo do formulário e no rodapé. Para trocar, procure por "egtechbrasil@gmail.com" no index.html.
+Nada disso precisa de ativação, e o que o visitante escreve não passa por nenhum outro serviço.
 
 ANTES DE PUBLICAR
 No index.html, troque  content="assets/img/compartilhar.jpg"  pelo endereço completo,
@@ -25,7 +20,7 @@ por exemplo  content="https://www.seudominio.com.br/assets/img/compartilhar.jpg"
 Sem isso, a imagem não aparece quando o link é enviado no WhatsApp.
 
 O QUE É CADA ARQUIVO
-index.html                textos da página inicial e endereço que recebe o formulário
+index.html                textos da página inicial e endereços de contato
 assets/css/site.css       aparência
 assets/js/site.js         menu, formulário, integração e ligação com as cenas
 assets/js/three.js        biblioteca de 3D (licença em three-LICENSE.txt)

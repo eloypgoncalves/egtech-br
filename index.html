@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>EG Tech | Tecnologia sob medida</title>
+  <title>EG Tech | Sistemas sob medida, dashboards e tráfego pago</title>
   <meta name="description" content="A EG Tech desenvolve sistemas personalizados, dashboards, automações, integrações e ERP com NF-e, e faz a gestão de tráfego pago no Google Ads e no Meta Ads. Piracicaba, SP, com atendimento remoto em todo o Brasil.">
   <meta name="theme-color" content="#04293a">
   <meta property="og:type" content="website">
@@ -55,6 +55,7 @@
     "description": "Sistemas personalizados, dashboards, automação, integração de sistemas e gestão de tráfego pago.",
     "address": { "@type": "PostalAddress", "addressLocality": "Piracicaba", "addressRegion": "SP", "addressCountry": "BR" },
     "areaServed": "BR",
+    "email": "egtechbrasil@gmail.com",
     "sameAs": ["https://www.instagram.com/egtech.br/"]
   }
   </script>
@@ -282,12 +283,12 @@
     <div class="palco" aria-hidden="true"><img src="assets/img/cenas/contato.webp" alt="" loading="lazy" width="944" height="552"></div>
     <div class="texto">
       <h2>Qual é o desafio da sua empresa?</h2>
-      <p>Complete a mensagem e escolha por onde ela vai: por e-&#8288;mail ou pelo Direct do Instagram.</p>
+      <p>Complete a mensagem e escolha por onde ela vai: pelo WhatsApp ou pelo Direct do Instagram.</p>
     </div>
-    <form class="mensagem" id="orcamento" action="https://formsubmit.co/egtechbrasil@gmail.com" method="post">
+    <form class="mensagem" id="orcamento" action="https://wa.me/5519997957157" target="_blank">
       <div class="folha">
         <p>Olá, EG Tech! Gostaria de solicitar um orçamento.</p>
-        <p class="linha"><label for="m-nome">Meu nome é</label> <input id="m-nome" name="nome" autocomplete="name" placeholder="seu nome" required></p>
+        <p class="linha"><label for="m-nome">Meu nome é</label> <input id="m-nome" name="nome" autocomplete="name" maxlength="60" placeholder="seu nome" required></p>
         <p class="linha"><label for="m-empresa">e sou da empresa</label> <input id="m-empresa" name="empresa" autocomplete="organization" maxlength="30" placeholder="se quiser contar"></p>
         <p class="linha"><label for="m-servico">Tenho interesse em</label> <select id="m-servico" name="servico">
           <option>Desenvolvimento de sistemas</option>
@@ -298,19 +299,16 @@
           <option>Outro / ainda não sei</option>
         </select></p>
         <p><label for="m-projeto">O que eu preciso:</label>
-          <textarea id="m-projeto" name="projeto" rows="3" maxlength="3000" placeholder="Conte em poucas linhas como funciona hoje e o que você quer resolver" required></textarea></p>
-        <p class="linha"><label for="m-email">Podem me responder em</label> <input id="m-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></p>
+          <textarea id="m-projeto" name="projeto" rows="3" maxlength="750" placeholder="Conte em poucas linhas como funciona hoje e o que você quer resolver" required></textarea></p>
       </div>
-      <p class="isca" aria-hidden="true"><label for="m-site">Não preencha este campo</label> <input id="m-site" name="_honey" tabindex="-1" autocomplete="off"></p>
-      <input type="hidden" name="_subject" value="Pedido de orçamento pelo site">
-      <input type="hidden" name="_template" value="table">
       <p class="erro" id="m-erro" role="alert"></p>
       <div class="envio">
-        <button type="submit" class="botao" id="m-enviar">Enviar por e-mail</button>
-        <a class="botao leve" id="m-direct" href="https://ig.me/m/egtech.br" target="_blank" rel="noopener">Abrir o Direct do Instagram</a>
+        <button type="submit" class="botao" id="m-whats">Enviar pelo WhatsApp</button>
+        <a class="botao leve" id="m-direct" href="https://ig.me/m/egtech.br" target="_blank" rel="noopener">Copiar e abrir o Direct</a>
         <div id="m-recado" role="status"></div>
       </div>
-      <p class="miudo entrega">No Direct, o texto já vai copiado: é só colar e enviar. O e-&#8288;mail é entregue pelo serviço FormSubmit, que guarda uma cópia por 30 dias.</p>
+      <p class="miudo entrega">No WhatsApp, a mensagem já abre escrita. No Direct, é só colar e enviar.</p>
+      <p class="entrega">Se preferir e-&#8288;mail, escreva para <a id="m-carta" href="mailto:egtechbrasil@gmail.com?subject=Pedido%20de%20or%C3%A7amento">egtechbrasil@gmail.com</a>.</p>
     </form>
   </section>
 </main>
@@ -342,6 +340,7 @@
         <h2>Contato</h2>
         <ul>
           <li><a href="https://www.instagram.com/egtech.br/" target="_blank" rel="noopener">Instagram @egtech.br</a></li>
+          <li><a href="mailto:egtechbrasil@gmail.com">egtechbrasil@gmail.com</a></li>
           <li><a href="#orcamento">Pedir orçamento</a></li>
           <li>Piracicaba, SP</li>
           <li>Atendimento remoto em todo o Brasil</li>
