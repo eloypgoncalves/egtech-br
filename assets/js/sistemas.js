@@ -4,7 +4,7 @@
 function cenasDosSistemas(X) {
   'use strict';
   const { K, COR, LUZ, cena, bola } = X;
-  const { T, PI2, entre, suave, semente, sai, salta, mola, cor, laca, fosco, metal, contornos, solido, torno, arco, caixa, Caixas, pos, juntar, peca, grupo } = K;
+  const { T, PI2, entre, suave, semente, sai, salta, mola, onda, passa, cor, laca, fosco, metal, contornos, solido, torno, arco, caixa, Caixas, pos, juntar, peca, grupo } = K;
   const num = n => n.toLocaleString('pt-BR'), liso = x => { const t = entre(x, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 
   /* Qual volume o raio do mouse acerta primeiro: lista de { a: canto menor, b: canto maior, meta } */
@@ -40,12 +40,12 @@ function cenasDosSistemas(X) {
     vista: { ...VISOES.hora.vista, balanco: .22 },
     fazer() {
       this.barras = new Caixas(144, laca('#ffffff', { roughness: .42, clearcoat: .8, clearcoatRoughness: .16 }), 3, null, 34); this.grupo.add(this.barras);
-      this.b = Array.from({ length: 144 }, (_, i) => ({ x: 0, z: 0, l: 0, a: 0, de: null, para: null, atraso: 0, cor: COR.nevoa.clone(), corDe: COR.nevoa.clone(), col: i % 12, fila: Math.floor(i / 12) }));
-      this.claro = cor('#dfe9ef'); this.forte = COR.ciano; this.aponta = cor('#7fd6f7'); this.quente = -1;
+      this.b = Array.from({ length: 144 }, (_, i) => ({ x: 0, z: 0, l: 0, a: 0, de: null, para: null, atraso: 0, cor: COR.nevoa.clone(), corDe: COR.nevoa.clone(), col: 11 - i % 12, fila: 11 - Math.floor(i / 12) }));   // da frente para o fundo: a placa descarta cedo o que fica escondido
+      this.claro = cor('#dfe9ef'); this.forte = COR.ciano; this.aponta = cor('#7fd6f7'); this.tom = new T.Color(); this.quente = -1;
     },
     /* As 144 barras (12 horas por 12 meses) se juntam em 7 dias ou em 4 formas de pagamento */
     montar(mesma) {
-      const v = VISOES[this.visao], uma = v.filas > 1; this.tempo = 0; this.dura = 0;
+      const v = VISOES[this.visao], uma = v.filas > 1; this.tempo = 0; this.dura = 0; this.parada = false;
       this.b.forEach((b, i) => {
         const ordem = b.col * 12 + b.fila, k = uma ? i : Math.floor(ordem * v.colunas / 144), c = uma ? b.col : k, f = uma ? b.fila : 0;
         b.de = mesma ? { x: b.x, z: b.z, l: b.l, a: b.a } : { x: (c - (v.colunas - 1) / 2) * v.passo, z: (f - (v.filas - 1) / 2) * v.passo, l: v.lado, a: 0 }; b.corDe.copy(b.cor);
@@ -60,8 +60,13 @@ function cenasDosSistemas(X) {
       this.vista = { ...v.vista, balanco: .22 }; this.quente = -1;
     },
     quadro(t, dt) {
-      this.tempo += dt; const fim = this.tempo >= this.dura + .05;
-      if (this.parada && fim && this.quente === this.antesQuente) return; this.parada = fim; this.antesQuente = this.quente;
+      this.tempo += dt; const fim = this.tempo >= this.dura + .05, v = VISOES[this.visao];
+      if (this.parada && fim) {
+        /* pronto o gráfico, uma luz percorre as colunas na ordem em que se lê */
+        const vai = suave(this.dura + .3, this.dura + 1.3, this.tempo), fora = t / 8 % 1 > .62 && this.quente === this.antesQuente; if (fora && this.apagada) return; this.apagada = fora; this.antesQuente = this.quente;
+        this.b.forEach((b, i) => { const c = b.meta % v.colunas; this.barras.pintar(i, b.meta === this.quente ? this.aponta : this.tom.copy(b.cor).lerp(this.aponta, vai * (b.destaca ? .65 : .85) * passa(t, c / (v.colunas - 1), .1, .55))); }); return;
+      }
+      this.parada = fim; this.apagada = false;
       this.b.forEach((b, i) => {
         const p = entre((this.tempo - b.atraso) / b.dura, 0, 1), k = liso(p), cresce = b.de.a ? k : salta(p, 1.1), d = b.de, q = b.para;
         b.x = d.x + (q.x - d.x) * k; b.z = d.z + (q.z - d.z) * k; b.l = d.l + (q.l - d.l) * k; b.a = (d.a + (q.a - d.a) * cresce) * (1 - (d.a ? .22 : 0) * Math.sin(Math.PI * p));
@@ -109,10 +114,10 @@ function cenasDosSistemas(X) {
       this.caixas = new Caixas(total + this.pal.length, fosco('#ffffff', { roughness: .85 }), 1, papelao); this.ferro = new Caixas(150, laca('#ffffff', { roughness: .5, clearcoat: .6, clearcoatRoughness: .2 }), 2);
       this.madeira = new Caixas(20, fosco(COR.madeira, { roughness: .85 }), 2); this.fichas = new Caixas(24, laca('#ffffff', { roughness: .5 }), 3); this.alertas = new Caixas(24, laca('#ff2b36', { roughness: .4, emissive: cor('#ff1420'), emissiveIntensity: .5 }), 3); for (const m of [this.caixas, this.ferro, this.madeira, this.fichas, this.alertas]) G.add(m);
       this.jeito = Array.from({ length: total + this.pal.length }, () => [(s() - .5) * .07, (s() - .5) * .014, (s() - .5) * .014, .95 + s() * .05]);
-      const c = new T.Color(); for (let i = 0; i < total + this.pal.length; i++) { const v = .88 + s() * .2; c.copy(COR.papelao).multiplyScalar(v); this.caixas.pintar(i, c); }
+      const c = this.tom = new T.Color(); this.tons = []; for (let i = 0; i < total + this.pal.length; i++) { const v = .88 + s() * .2; c.copy(COR.papelao).multiplyScalar(v); this.tons[i] = v; this.caixas.pintar(i, c); }
     },
-    montar() {
-      const cols = this.emPe ? 4 : 8, filas = 24 / cols, b = .335, W = 2.02, H = this.emPe ? 1.75 : 2.35, F = 1.62, x0 = -(cols * W) / 2, alto = filas * H - .2, fe = this.ferro; let f = 0;
+    montar(mesma) {
+      const cols = this.emPe ? 4 : 8, filas = 24 / cols, b = .335, W = 2.02, H = this.emPe ? 1.75 : 2.35, F = 1.62, x0 = this.x0 = -(cols * W) / 2, alto = filas * H - .2, fe = this.ferro; let f = 0;
       this.vista = { ...this.vista, ...(this.emPe ? { giro: -.34, queda: .1, alvo: [0, 4.75, .6], caixa: [10.6, 13.2] } : { giro: -.44, queda: .16, alvo: [.2, 3.3, .6], caixa: [18.6, 9.6] }) };
       const ordem = m => this.emPe ? [m % 4, 5 - Math.floor(m / 4)] : [m % 8, 2 - Math.floor(m / 8)];
       this.lugar = (m, n) => { const [c, l] = ordem(m), i = n % 5, j = Math.floor(n / 5) % 4, k = Math.floor(n / 20); return [x0 + (c + .5) * W + (i - 2) * (b + .022), .34 + l * H + b / 2 + k * (b - .012), (1.5 - j) * (b + .026)]; };
@@ -131,13 +136,12 @@ function cenasDosSistemas(X) {
       const px = this.px = this.emPe ? 0 : 5.4, pz = this.pz = 4; let w = 0; const tabua = (...a) => this.madeira.por(w++, ...a);
       for (let i = 0; i < 7; i++) tabua(px, .262, pz + (i - 3) * .31, 2.5, .05, .24, .012); for (const x of [-1.08, 0, 1.08]) { tabua(px + x, .215, pz, .24, .045, 2.1, .012); for (const z of [-.9, 0, .9]) tabua(px + x, .12, pz + z, .24, .15, .24, .015); } while (w < 20) tabua(0, -5, 0, 0, 0, 0, 0, 0);
       this.noPalete = e => { const i = e % 6, j = Math.floor(e / 6) % 5, y = Math.floor(e / 30); return [px + (i - 2.5) * (b + .02), .29 + b / 2 + y * (b - .012), pz + (j - 2) * (b + .03)]; };
-      this.b = b; this.voo = this.reposto ? 99 : -1;
+      this.b = b; this.voo = !this.reposto ? -1 : mesma && !this.cheia ? 0 : 99; this.cheia = this.reposto;   // quando o pedido é repor, as caixas voam; senão já nascem no lugar
       /* volumes para o mouse */
       this.volumes = materiais.map((m, k) => { const [x, y] = this.canto(k); return { a: [x - W / 2, y - .2, -F / 2], b: [x + W / 2, y + H - .35, F / 2 + .1], meta: k }; }); this.volumes.push({ a: [px - 1.25, 0, pz - 1.05], b: [px + 1.25, 1.75, pz + 1.05], meta: 99 });
       let i = 0; this.quem = []; materiais.forEach((m, k) => { for (let n = 0; n < m.qtd; n++) this.quem[i++] = this.lugar(k, n); }); this.assentadas = false;
     },
     /* As caixas saem do palete e voam para a prateleira certa */
-    repor() { if (this.reposto) return; this.reposto = true; this.voo = 0; this.assentadas = false; },
     quadro(t, dt) {
       const d = this.desde, C = this.caixas, b = this.b, e = this.e || (this.e = new T.Euler());
       if (this.voo >= 0) this.voo += dt;
@@ -151,7 +155,9 @@ function cenasDosSistemas(X) {
       }
       this.ferro.scale.y = Math.max(1e-3, salta(d / .5, .9)); this.madeira.scale.setScalar(1); this.madeira.position.y = 3 * Math.pow(1 - entre((d - .05) / .4, 0, 1), 2);
       const k = salta((d - .7) / .5), cheia = this.voo < 0 ? 0 : sai((this.voo - 1.5) / .5); materiais.forEach((m, i) => { const [x, y, z] = m.onde || [0, 0, 0], s = m.falta ? 1 - cheia : 0; this.alertas.por(i, x, y, z + .01, 1.5, .2, .05, .05, s * k); this.fichas.por(i, x, y, z, .92, .13, .04, .03, (m.falta ? cheia : 1) * k); });
-      this.alertas.material.emissiveIntensity = .55 + .4 * Math.sin(t * 3.2);
+      this.alertas.material.emissiveIntensity = .55 + .45 * onda(t, 4);
+      /* uma luz passa pela estante, como quem confere as caixas */
+      const acha = t / 8 % 1 < .7; if (this.assentadas && (acha || this.acesa)) { this.acesa = acha; const larga = 2 * Math.abs(this.x0), vai = suave(2.6, 3.6, d); for (let i = 0; i < this.total + this.pal.length; i++) { const x = C.lista[i].p.x, f = C.lista[i].p.z < 2 ? passa(t, (x - this.x0) / larga, .1, .6) * vai : 0; C.pintar(i, this.tom.copy(COR.papelao).multiplyScalar(this.tons[i] * (1 + .55 * f))); } }
     },
     acertar(raio) { return acertarVolume(raio, this.reposto ? this.volumes.slice(0, 24) : this.volumes); },
     dica(m) { if (m === 99) return this.reposto ? '' : `Palete com ${this.pal.length} unidades para repor`; const x = materiais[m], q = this.reposto && x.qtd <= x.min ? x.min * 2 : x.qtd; return `${x.nome}: ${q === 1 ? '1 unidade' : num(q) + ' unidades'}, mínimo ${x.min}`; }
@@ -240,7 +246,7 @@ function cenasDosSistemas(X) {
       for (const w of this.rodas) {
         const k = entre((this.desde - .1 - w.l * .12 - w.i * .09) / .6, 0, 1), para = this.atual && this.atual.linha === w.l, dela = para && this.atual.maquina === w.i, f = 1 - Math.exp(-dt * 9);
         w.g.position.y = .5 + 3.2 * Math.pow(1 - sai(k), 1.4); w.g.scale.setScalar(Math.max(1e-4, sai(k * 2.2))); w.o.rotation.y = w.fase + this.angulo[w.l] * w.sentido * (20 / w.n) + (1 - sai(k)) * 3 * w.sentido;
-        w.calor += ((dela ? 1 : 0) - w.calor) * f; w.aviso += ((para ? 1 : 0) - w.aviso) * f; w.m.color.copy(this.frio).lerp(this.quente, w.calor); w.m.metalness = 1 - .7 * w.calor; w.m.roughness = .36 + .1 * w.calor; w.m.emissiveIntensity = w.calor * (.2 + .1 * Math.sin(t * 5));
+        w.calor += ((dela ? 1 : 0) - w.calor) * f; w.aviso += ((para ? 1 : 0) - w.aviso) * f; w.m.color.copy(this.frio).lerp(this.quente, w.calor); w.m.metalness = 1 - .7 * w.calor; w.m.roughness = .36 + .1 * w.calor; w.m.emissiveIntensity = w.calor * (.2 + .12 * onda(t, 6));
         const c = dela ? this.quente : this.amarelo; w.tampa.material.color.copy(COR.ciano).lerp(c, w.aviso); w.tampa.material.emissive.copy(w.tampa.material.color);
       }
     },
@@ -296,7 +302,7 @@ function cenasDosSistemas(X) {
         this.pratos.forEach((p, k) => { p.moedas.forEach((c, i) => { const a = (d - .35 - i / 475 * 1.75) / .34, f = entre(a, 0, 1); if (f >= 1) peso[k]++; const z = 1 - f * f, s = a < 0 ? 1e-4 : 1; q.setFromEuler(e.set(z * 2.2 * Math.sin(c.g), c.g, z * 1.8 * Math.cos(c.g))); M.compose(v.set(c.x, c.y + z * 3.2, c.z), q, u.set(s, s, s)); p.m.setMatrixAt(i, M); }); p.m.instanceMatrix.needsUpdate = true; });
         this.peso = (peso[1] - peso[0]) / 379; if (d > 3) this.caiu = true;
       }
-      const pende = mola(this.p, .165 * entre(this.peso, -1, 1) + Math.sin(t * .9) * .008 * this.peso, 8, 1.9, dt), se = Math.sin(pende), co = Math.cos(pende);
+      const pende = mola(this.p, .165 * entre(this.peso, -1, 1) + onda(t) * .024 * this.peso, 8, 1.9, dt), se = Math.sin(pende), co = Math.cos(pende);
       this.trave.rotation.z = -pende; this.pratos.forEach(p => { p.g.position.set(p.lado * this.L * co - .08 * se, this.Y - p.lado * this.L * se - 5.48, 0); p.g.rotation.z = entre(-this.p.v * .12, -.12, .12); });
       const c = sai(d / .5); this.grupo.scale.setScalar(Math.max(1e-4, c));
     },

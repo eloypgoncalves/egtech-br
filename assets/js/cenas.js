@@ -4,7 +4,7 @@
 
 function criarCenas(E, K) {
   'use strict';
-  const { T, PI2, entre, suave, semente, sai, salta, mola, cor, laca, fosco, metal, aceso, contornos, solido, torno, caixa, pos, juntar, peca, grupo, pontos, geometria } = K;
+  const { T, PI2, CICLO, entre, suave, semente, sai, salta, mola, onda, passa, cor, laca, fosco, metal, aceso, contornos, solido, torno, caixa, pos, juntar, peca, grupo, pontos, geometria } = K;
 
   const COR = {
     ciano: cor('#00afef'), claro: cor('#8fdcf8'), petroleo: cor('#05344a'), fundo: cor('#04293a'), azul: cor('#0d6288'), branco: cor('#ffffff'), gelo: cor('#e6eff4'), nevoa: cor('#c3d5df'),
@@ -41,9 +41,9 @@ function criarCenas(E, K) {
       this.m = { x: 0, v: 0 };
     },
     montar() { this.m.x = 0; this.m.v = 0; },
-    /* As duas metades vêm de lados opostos e se encaixam */
+    /* As duas metades vêm de lados opostos e se encaixam. De tempos em tempos, afastam e encaixam de novo */
     quadro(t, dt) {
-      const k = salta((this.desde - .05) / 1.15, 1.1), q = 1 - k, s = mola(this.m, 0, 70, 9, dt);
+      const k = salta((this.desde - .05) / 1.15, 1.1), q = 1 - k, s = mola(this.m, 0, 70, 9, dt) + .55 * Math.pow(Math.max(0, onda(t)), 5) * suave(1.4, 3, this.desde);
       this.a.position.set(-5.5 * q - s * .6, 0, 2.2 * q - s * .25); this.a.rotation.y = -.9 * q; this.b.position.set(5.5 * q + s * .6, 0, -2.2 * q + s * .25); this.b.rotation.y = -.9 * q;
       const z = .001 + .999 * suave(0, .45, this.desde); this.a.scale.setScalar(z); this.b.scale.setScalar(z);
     },
@@ -186,7 +186,7 @@ function criarCenas(E, K) {
       /* neve e presentes */
       this.chao = peca(neveNoChao(4.35, .34), fosco('#f2f8fc', { roughness: .92 }), G);
       this.caixas = CAIXAS.map(([x, z, w, h, d, g, c, f]) => { const o = presente(G, w, h, d, c, f); o.position.set(x, .27, z); o.rotation.y = g; return o; });
-      this.neve = pontos(460, { soma: false, nucleo: .85 }); G.add(this.neve); this.flocos = Array.from({ length: 460 }, (_, i) => { const lado = i % 10 < 2; return { x: lado ? -17 + s() * 11 : -6.5 + s() * 16, y: s() * 12.5, z: -10 + s() * 17, t: (.05 + .12 * s() * s()) * (lado ? .6 : 1), f: lado ? .35 : .85, v: .4 + s() * .6, a: s() * 40 }; });
+      this.neve = pontos(460, { soma: false, nucleo: .85 }); G.add(this.neve); this.flocos = Array.from({ length: 460 }, (_, i) => { const lado = i % 10 < 2, x = lado ? -17 + s() * 11 : -6.5 + s() * 16, y = s(), z = -10 + s() * 17, t = (.05 + .12 * s() * s()) * (lado ? .6 : 1), v = .42 + s() * .6, cai = v * CICLO; return { x, z, t, v, cai, topo: cai + s() * (12.6 - cai), ja: y * cai, f: lado ? .35 : .85, a: s() * 40 }; });
       this.flocos.forEach((f, i) => this.neve.cor(i, COR.branco));
     },
     montar() { this.crescida = false; this.acesa.value = 0; for (const b of this.bolas) b.x.x = b.x.v = b.z.x = b.z.v = 0; },
@@ -199,17 +199,17 @@ function criarCenas(E, K) {
         if (d > 1.4) this.crescida = true;
       }
       this.acesa.value = Math.max(0, (d - 1.35) / 1.15);
-      this.lampadas.forEach((l, i) => { const a = entre((this.acesa.value - l.ordem) / .06, 0, 1), k = salta((d - .5 - (1 - l.ordem) * .6) / .3) * .042, f = a * (.78 + .22 * Math.sin(t * 2.2 + l.fase)); M.makeScale(k + 1e-5, k * 1.25 + 1e-5, k + 1e-5).setPosition(l.p); this.bulbos.setMatrixAt(i, M); this.brilhos.tam(i, .5, f * .62); }); this.bulbos.instanceMatrix.needsUpdate = true;
+      this.lampadas.forEach((l, i) => { const a = entre((this.acesa.value - l.ordem) / .06, 0, 1), k = salta((d - .5 - (1 - l.ordem) * .6) / .3) * .042, f = a * (.76 + .24 * onda(t, 3, l.fase)); M.makeScale(k + 1e-5, k * 1.25 + 1e-5, k + 1e-5).setPosition(l.p); this.bulbos.setMatrixAt(i, M); this.brilhos.tam(i, .5, f * .62); }); this.bulbos.instanceMatrix.needsUpdate = true;
       this.bulbos.material.color.copy(this.morna).multiplyScalar(.25 + 1.65 * entre(this.acesa.value * 3, 0, 1));
       this.bolas.forEach((b, i) => {
         if (mao && mao.sobre) { const k = mao.raio.distanceSqToPoint(p.copy(b.o).setY(b.o.y - b.r)); if (k < .22) { b.z.v += mao.vx * 26 * (1 - k / .22); b.x.v += mao.vy * 18 * (1 - k / .22); } }
-        mola(b.x, Math.sin(t * .9 + i) * .015, 30, 1.1, dt); mola(b.z, Math.sin(t * .7 + i * 2) * .02, 30, 1.1, dt);
+        mola(b.x, onda(t, 1, i) * .03, 30, 1.1, dt); mola(b.z, onda(t, 1, i * 2) * .045, 30, 1.1, dt);
         const k = b.r * Math.max(1e-4, salta((d - .75 - b.h * .6) / .45, 2)); q.setFromEuler(eu.set(entre(b.x.x, -.9, .9), i, entre(b.z.x, -.9, .9), 'XZY')); p.set(0, -1.45 * k, 0).applyQuaternion(q).add(b.o); M.compose(p, q, e.set(k, k, k)); this.vidros.setMatrixAt(i, M); this.tampas.setMatrixAt(i, M);
       }); this.vidros.instanceMatrix.needsUpdate = this.tampas.instanceMatrix.needsUpdate = true;
-      const c = entre((d - 1.05) / .75, 0, 1), z = 1 - c; this.topo.position.y = this.alto + 3.4 * z * z - .12 * Math.sin(c * Math.PI) * c; this.topo.rotation.y = Math.sin(t * .55) * .5 + 7 * z * z; this.topo.scale.setScalar(Math.max(1e-4, sai((d - 1.02) / .3)));
+      const c = entre((d - 1.05) / .75, 0, 1), z = 1 - c; this.topo.position.y = this.alto + 3.4 * z * z - .12 * Math.sin(c * Math.PI) * c; this.topo.rotation.y = onda(t) * .6 + 7 * z * z; this.topo.scale.setScalar(Math.max(1e-4, sai((d - 1.02) / .3)));
       const b = suave(1.6, 2.1, d) * (1 + .5 * Math.exp(-Math.pow((d - 2) * 4, 2))); this.halo.tam(0, 4.4, b * .42); this.halo.tam(1, 1.9, b * .55);
       this.caixas.forEach((g, i) => { const k = entre((d - .35 - i * .12) / .5, 0, 1), u = 1 - k; g.position.y = .27 + 4 * u * u * (k < 1 ? 1 : 0) + (k >= 1 ? 0 : 0); g.scale.setScalar(Math.max(1e-4, sai(k * 2.4))); });
-      const nevando = suave(.2, 1.2, d); this.flocos.forEach((f, i) => { f.y -= f.v * dt; if (f.y < .05) f.y += 12.4; const x = f.x + Math.sin(t * .6 + f.a) * .25, z = f.z + Math.cos(t * .45 + f.a) * .2; this.neve.por(i, x, f.y, z); this.neve.tam(i, f.t, f.f * nevando * suave(0, .8, f.y) * suave(12.4, 11, f.y)); });
+      const nevando = suave(.2, 1.2, d); this.flocos.forEach((f, i) => { const p = (t * f.v + f.ja) % f.cai, y = f.topo - p; this.neve.por(i, f.x + onda(t, 1, f.a) * .3, y, f.z + onda(t, 1, f.a + 1.3) * .25); this.neve.tam(i, f.t, f.f * nevando * suave(0, .7, p) * suave(0, .7, f.cai - p) * suave(0, .8, y)); });
     },
     /* Um toque sacode a árvore */
     tocar() { this.bolas.forEach((b, i) => { b.z.v += 5 * Math.sin(i * 3.1); b.x.v += 5 * Math.cos(i * 2.3); }); return true; }
@@ -242,7 +242,7 @@ function criarCenas(E, K) {
     return { letras: saida, s, alto: alto * s, largo: maior * s };
   }
   class Letreiro {
-    constructor(onde, materiais, prof) { this.g = grupo(onde); this.materiais = materiais; this.prof = prof; this.letras = []; this.saindo = []; }
+    constructor(onde, materiais, prof, vida = .16) { this.g = grupo(onde); this.materiais = materiais; this.prof = prof; this.vida = vida; this.letras = []; this.saindo = []; }
     /* Quem já estava lá só muda de lugar; letra nova cai do alto */
     escrever(texto, largura, altura, doZero) {
       let r = compor(texto, largura, altura); if (!r.letras.some(l => forma(l.c, this.prof))) r = compor('EG Tech', largura, altura);
@@ -253,13 +253,15 @@ function criarCenas(E, K) {
         a.ax = l.x; a.ay = l.y; a.as = r.s; return a;
       });
       for (const a of antes) if (a) { a.sai = 0; this.saindo.push(a); }
-      return r;
+      this.largo = r.largo || 1; return r;
     }
     quadro(t, dt) {
       const k = 1 - Math.exp(-dt * 11);
       for (const a of this.letras) {
         a.nasce += dt; a.x += (a.ax - a.x) * k; a.y += (a.ay - a.y) * k; a.s += (a.as - a.s) * k; const e = entre(a.nasce / .55, 0, 1), q = 1 - salta(e, 1.2);
-        mola(a.p, 0, 120, 8, dt); a.o.position.set(a.x, a.y + a.as * 1.25 * q + Math.max(0, a.p.x), 0); a.o.rotation.set(-.9 * q, .5 * q, 0); a.o.scale.setScalar(Math.max(1e-4, a.s * sai(e * 2.2)));
+        /* um pulinho que corre a palavra, da primeira à última letra */
+        a.pulso = passa(t, a.x / this.largo + .5, .11, .4) * suave(1, 1.8, a.nasce); const pula = a.pulso * this.vida;
+        mola(a.p, 0, 120, 8, dt); a.o.position.set(a.x, a.y + a.as * (1.25 * q + pula) + Math.max(0, a.p.x), 0); a.o.rotation.set(-.9 * q - pula * .9, .5 * q, 0); a.o.scale.setScalar(Math.max(1e-4, a.s * sai(e * 2.2)));
       }
       this.saindo = this.saindo.filter(a => { a.sai += dt; const e = a.sai / .22; a.o.scale.setScalar(Math.max(1e-4, a.s * (1 - e * e))); if (e < 1) return true; this.g.remove(a.o); return false; });
     }
@@ -281,18 +283,20 @@ function criarCenas(E, K) {
   cena('contato', {
     texto: '', tema: 'escuro', luz: { ...LUZ.escuro, alcance: 9, chave: 1.1, env: .6, halo: [0, .035, .075], haloPos: [.5, .45, 3.4, 0], reflexo: .7, poca: [0, .065, .13], pocaRaio: 5.5 },
     vista: { giro: .34, queda: .1, alvo: [0, 2.2, 0], caixa: [12.4, 6], balanco: .3 },
-    fazer() { const lado = metal('#2b5264', { roughness: .4 }); this.l = new Letreiro(this.grupo, () => [new T.MeshPhysicalMaterial({ color: cor('#0b6f96'), emissive: cor('#7fdcff'), emissiveIntensity: 0, roughness: .35, clearcoat: 1, clearcoatRoughness: .08 }), lado], .5); this.clarao = pontos(40, { nucleo: 3.2 }); this.grupo.add(this.clarao); for (let i = 0; i < 40; i++) this.clarao.cor(i, cor('#0b8fe6')); },
+    fazer() { const lado = metal('#2b5264', { roughness: .4 }); this.l = new Letreiro(this.grupo, () => [new T.MeshPhysicalMaterial({ color: cor('#0b6f96'), emissive: cor('#7fdcff'), emissiveIntensity: 0, roughness: .35, clearcoat: 1, clearcoatRoughness: .08 }), lado], .5, .07); this.clarao = pontos(40, { nucleo: 3.2 }); this.grupo.add(this.clarao); for (let i = 0; i < 40; i++) this.clarao.cor(i, cor('#0b8fe6')); },
     montar(mesma) { const r = this.l.escrever(this.texto || 'sua empresa', 11, 6.4, !mesma); this.vista = { ...this.vista, alvo: [0, r.alto * .46, 0], caixa: [12.8, Math.max(r.alto * 1.3, 3.4)] }; },
     quadro(t, dt) {
       this.l.quadro(t, dt);
       for (let i = 0; i < 40; i++) {
         const a = this.l.letras[i]; if (!a) { this.clarao.tam(i, .01, 0); continue; }
         /* acende piscando, como luz de néon */
-        const d = a.nasce - .5, pisca = d < 0 ? 0 : d < .5 ? (Math.sin(d * 46 + i) > -.1 ? .4 + d : .05) : 1, f = pisca * (.97 + .03 * Math.sin(t * 1.7 + i));
+        const d = a.nasce - .5, pisca = d < 0 ? 0 : d < .5 ? (Math.sin(d * 46 + i) > -.1 ? .4 + d : .05) : 1, f = pisca * (.95 + .04 * onda(t, 2, i) + .5 * (a.pulso || 0));
         a.m.material[0].emissiveIntensity = 1.05 * f; this.clarao.por(i, a.o.position.x, a.o.position.y + a.s * .42, .1); this.clarao.tam(i, a.s * 3, .3 * f);
       }
     },
-    tocar(raio, ponto) { for (const a of this.l.letras) if (ponto && Math.abs(a.x - ponto.x) < a.s * .6) a.nasce = .5; return tocarLetra(this)(raio, ponto); }
+    tocar(raio, ponto) { for (const a of this.l.letras) if (ponto && Math.abs(a.x - ponto.x) < a.s * .6) a.nasce = .5; return tocarLetra(this)(raio, ponto); },
+    /* mensagem enviada: o letreiro pisca inteiro e as letras pulam */
+    comemorar() { this.l.letras.forEach((a, i) => { a.nasce = .5 - i * .05; a.p.v += 5; }); }
   });
 
   function mostrar(id) { const c = cenas[id]; if (!c.pronta) { c.fazer(); c.pronta = true; } return c; }

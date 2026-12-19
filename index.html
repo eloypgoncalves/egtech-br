@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>EG Tech Brasil</title>
+  <title>EG Tech | Tecnologia sob medida</title>
   <meta name="description" content="A EG Tech desenvolve sistemas personalizados, dashboards, automações, integrações e ERP com NF-e, e faz a gestão de tráfego pago no Google Ads e no Meta Ads. Piracicaba, SP, com atendimento remoto em todo o Brasil.">
   <meta name="theme-color" content="#04293a">
   <meta property="og:type" content="website">
@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="assets/css/site.css">
   <noscript><style>.etapas, .cenarios, #int-seguir, .abre-menu { display: none !important; }</style></noscript>
   <script>
-    /* Antes de pintar a página: é época de festas? O navegador desenha em 3D?
+    /* Antes de pintar a página: é época de festas? O navegador desenha em 3D, ou passa vídeo?
        As festas aparecem sozinhas de 1º de dezembro de 2026 a 6 de janeiro de 2027.
        Para ver fora de época, abra o site com ?festas=1 no endereço. */
     (function (raiz) {
@@ -35,7 +35,15 @@
         raiz.classList.add('epoca-de-festas');
         if (fora || !fechada) { raiz.classList.add('com-arvore'); raiz.dataset.tema = 'escuro'; }
       }
-      try { if (!/[?&]3d=nao/.test(location.search) && document.createElement('canvas').getContext('webgl2')) raiz.classList.add('com-3d'); } catch (e) {}
+      /* com-3d: as cenas ocupam o fundo da página, desenhadas na hora ou em vídeo.
+         data-placa: "lenta" quando quem desenha é o processador, "nenhuma" quando o navegador não tem 3D. */
+      try {
+        var gl = document.createElement('canvas').getContext('webgl2'), dados = gl && gl.getExtension('WEBGL_debug_renderer_info'), solta = gl && gl.getExtension('WEBGL_lose_context');
+        var placa = gl ? String(gl.getParameter(dados ? dados.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '', video = document.createElement('video').canPlayType('video/webm; codecs="vp9"');
+        if (!/[?&]3d=nao/.test(location.search) && (gl || video)) raiz.classList.add('com-3d');
+        if (!gl) raiz.dataset.placa = 'nenhuma'; else if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(placa)) raiz.dataset.placa = 'lenta';
+        if (solta) solta.loseContext();
+      } catch (e) {}
     })(document.documentElement);
   </script>
   <script type="application/ld+json">
@@ -74,7 +82,7 @@
 <main id="conteudo">
 
   <section class="painel abertura" id="inicio" data-cena="abertura" data-tema="claro">
-    <div class="palco" aria-hidden="true"><img class="so-arvore" src="assets/img/cenas/natal.webp" alt="" loading="lazy" width="1200" height="1200"><img class="sem-arvore" src="assets/img/cenas/marca.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="palco" aria-hidden="true"><img class="so-arvore" src="assets/img/cenas/natal.webp" alt="" loading="lazy" width="976" height="776"><img class="sem-arvore" src="assets/img/cenas/marca.webp" alt="" loading="lazy" width="928" height="584"></div>
     <div class="texto">
       <h1>Tecnologia sob medida para <span class="so-leitor">sua empresa</span></h1>
       <div class="nome">
@@ -107,7 +115,7 @@
     </section>
 
     <section class="painel sistema" id="comercial" data-cena="comercial" data-tema="claro" aria-labelledby="t-comercial">
-      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/comercial.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/comercial.webp" alt="" loading="lazy" width="960" height="648"></div>
       <div class="texto">
         <h3 id="t-comercial">Vendi bem ou só vendi muito?</h3>
         <p>O EG Commerce mostra rentabilidade, metas de faturamento, produtos, setores e formas de pagamento.</p>
@@ -124,7 +132,7 @@
     </section>
 
     <section class="painel sistema direita" id="estoque" data-cena="estoque" data-tema="ciano" aria-labelledby="t-estoque">
-      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/estoque.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/estoque.webp" alt="" loading="lazy" width="984" height="536"></div>
       <div class="texto">
         <h3 id="t-estoque">O que vai faltar antes de faltar?</h3>
         <p>O EG Inventory registra entradas e saídas, classifica os materiais pela curva ABC e avisa quando o saldo chega ao mínimo.</p>
@@ -135,7 +143,7 @@
     </section>
 
     <section class="painel sistema" id="manutencao" data-cena="manutencao" data-tema="escuro" aria-labelledby="t-manutencao">
-      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/manutencao.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/manutencao.webp" alt="" loading="lazy" width="976" height="720"></div>
       <div class="texto">
         <h3 id="t-manutencao">Qual máquina está me parando?</h3>
         <p>O EG Maintenance registra paradas e preventivas e calcula disponibilidade, MTTR e reincidências.</p>
@@ -149,7 +157,7 @@
     </section>
 
     <section class="painel sistema direita" id="campanhas" data-cena="marketing" data-tema="claro" aria-labelledby="t-marketing">
-      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/marketing.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/marketing.webp" alt="" loading="lazy" width="976" height="640"></div>
       <div class="texto">
         <h3 id="t-marketing">O anúncio se pagou?</h3>
         <p>O EG Marketing acompanha investimento, conversões e ROAS das campanhas no Google Ads e no Meta Ads.</p>
@@ -178,7 +186,7 @@
   </section>
 
   <section class="painel integracoes" id="integracoes" data-cena="integracao" data-tema="claro">
-    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/integracao.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/integracao.webp" alt="" loading="lazy" width="896" height="632"></div>
     <div class="texto">
       <h2 id="int-titulo">A mesma venda, escrita de três jeitos</h2>
       <p>Caixa, ERP e planilha raramente falam a mesma língua. A integração organiza, valida e processa até sobrar uma informação só, pronta para virar painel.</p>
@@ -211,7 +219,7 @@
   </section>
 
   <section class="painel trafego" id="marketing" data-cena="trafego" data-tema="escuro">
-    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/trafego.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/trafego.webp" alt="" loading="lazy" width="992" height="696"></div>
     <div class="texto">
       <div class="bloco">
         <h2>Anúncio medido até a venda</h2>
@@ -233,7 +241,7 @@
 
   <div id="sobre">
     <section class="painel passo" data-cena="encaixe" data-tema="ciano">
-      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/encaixe.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+      <div class="palco" aria-hidden="true"><img src="assets/img/cenas/encaixe.webp" alt="" loading="lazy" width="904" height="584"></div>
       <div class="texto">
         <h2>Primeiro o encaixe, depois a peça</h2>
         <p>A EG Tech é uma marca de soluções tecnológicas e performance digital. Trabalhamos com sistemas personalizados, automação, inteligência de dados e tráfego pago.</p>
@@ -271,13 +279,12 @@
   </section>
 
   <section class="painel contato" id="contato" data-cena="contato" data-tema="escuro">
-    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/contato.webp" alt="" loading="lazy" width="1200" height="1200"></div>
+    <div class="palco" aria-hidden="true"><img src="assets/img/cenas/contato.webp" alt="" loading="lazy" width="944" height="552"></div>
     <div class="texto">
       <h2>Qual é o desafio da sua empresa?</h2>
-      <p>Complete a mensagem e use o botão: ele copia o texto e abre o Direct da EG Tech no Instagram. É só colar e enviar. Nada é enviado por este site.</p>
-      <p>Se preferir, fale direto com <a href="https://www.instagram.com/egtech.br/" target="_blank" rel="noopener">@egtech.br no Instagram</a>.</p>
+      <p>Complete a mensagem e escolha por onde ela vai: por e-&#8288;mail ou pelo Direct do Instagram.</p>
     </div>
-    <form class="mensagem" id="orcamento" novalidate>
+    <form class="mensagem" id="orcamento" action="https://formsubmit.co/egtechbrasil@gmail.com" method="post">
       <div class="folha">
         <p>Olá, EG Tech! Gostaria de solicitar um orçamento.</p>
         <p class="linha"><label for="m-nome">Meu nome é</label> <input id="m-nome" name="nome" autocomplete="name" placeholder="seu nome" required></p>
@@ -291,13 +298,19 @@
           <option>Outro / ainda não sei</option>
         </select></p>
         <p><label for="m-projeto">O que eu preciso:</label>
-          <textarea id="m-projeto" name="projeto" rows="3" placeholder="Conte em poucas linhas como funciona hoje e o que você quer resolver" required></textarea></p>
+          <textarea id="m-projeto" name="projeto" rows="3" maxlength="3000" placeholder="Conte em poucas linhas como funciona hoje e o que você quer resolver" required></textarea></p>
+        <p class="linha"><label for="m-email">Podem me responder em</label> <input id="m-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="seu e-mail" required></p>
       </div>
+      <p class="isca" aria-hidden="true"><label for="m-site">Não preencha este campo</label> <input id="m-site" name="_honey" tabindex="-1" autocomplete="off"></p>
+      <input type="hidden" name="_subject" value="Pedido de orçamento pelo site">
+      <input type="hidden" name="_template" value="table">
       <p class="erro" id="m-erro" role="alert"></p>
       <div class="envio">
-        <a class="botao" id="m-enviar" href="https://ig.me/m/egtech.br" target="_blank" rel="noopener">Copiar e abrir o Direct</a>
-        <p id="m-recado" role="status"></p>
+        <button type="submit" class="botao" id="m-enviar">Enviar por e-mail</button>
+        <a class="botao leve" id="m-direct" href="https://ig.me/m/egtech.br" target="_blank" rel="noopener">Abrir o Direct do Instagram</a>
+        <div id="m-recado" role="status"></div>
       </div>
+      <p class="miudo entrega">No Direct, o texto já vai copiado: é só colar e enviar. O e-&#8288;mail é entregue pelo serviço FormSubmit, que guarda uma cópia por 30 dias.</p>
     </form>
   </section>
 </main>

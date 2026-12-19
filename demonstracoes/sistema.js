@@ -371,9 +371,21 @@ const EG = (() => {
       indicadores.replaceChildren(...lista.map((k, i) => h('div', { classe: 'indicador' + (i % n ? '' : ' primeiro') + (i >= n ? ' outra-linha' : '') },
         h('dt', {}, k.nome), h('dd', { classe: 'valor' }, k.valor),
         h('dd', { classe: 'nota' }, k.sentido && h('i', { classe: `seta ${k.sentido} ${k.bom ? 'bom' : 'ruim'}` }), k.nota))));
+      caber();
       conteudo.replaceChildren(...[a.ver()].flat());
       contarAvisos();
     }
+    /* Número comprido não invade o vizinho: a letra estreita até caber e, se ainda faltar espaço, diminui */
+    function caber() {
+      for (const v of indicadores.querySelectorAll('.valor')) {
+        v.style.fontStretch = v.style.fontSize = '';
+        for (let e = 95; e >= 70 && v.scrollWidth > v.clientWidth; e -= 5) v.style.fontStretch = e + '%';
+        if (v.scrollWidth > v.clientWidth) v.style.fontSize = Math.floor(parseFloat(getComputedStyle(v).fontSize) * v.clientWidth / v.scrollWidth) + 'px';
+      }
+    }
+    let largura = 0;
+    new ResizeObserver(() => { if (indicadores.clientWidth !== largura) { largura = indicadores.clientWidth; caber(); } }).observe(indicadores);
+    if (document.fonts) document.fonts.ready.then(caber);
     function ir(i) {
       aba = i;
       document.body.classList.remove('com-lateral');

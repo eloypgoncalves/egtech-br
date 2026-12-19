@@ -1,4 +1,4 @@
-/* EG Tech: página inicial. Liga os textos às cenas em 3D e cuida do que se clica. */
+/* EG Tech: página inicial. Liga os textos às cenas e cuida do que se clica. */
 (() => {
   'use strict';
   const q = (seletor, raiz = document) => raiz.querySelector(seletor);
@@ -37,36 +37,39 @@
 
   /* ---------- qual cena cada seção pede ---------- */
 
-  let palco = null, X = null, secaoAtual = null, icone = 'sistema', etapa = 0;
+  /* palco é quem está mostrando agora: o 3D ao vivo ou os filmes das mesmas cenas. Os dois aceitam os mesmos pedidos */
+  let palco = null, vivo = null, cinema = null, X = null, secaoAtual = null, visao = 'hora', emPe = false, reposto = false, icone = 'sistema', etapa = 0;
   const secoes = todos('[data-cena]').map(el => ({ el, lugar: q('.palco', el), y: 0 }));
-  const nome = q('#nome-empresa'), empresa = q('#m-empresa');
+  const nome = q('#nome-empresa'), empresa = q('#m-empresa'), SUA = 'sua empresa';
+  const temPlaca = raiz.dataset.placa !== 'nenhuma';
 
   function cenaDa(el) {
-    const id = el.dataset.cena;
-    if (id === 'abertura') return nome.value.trim() ? ['nome', { texto: nome.value.trim() }] : [raiz.classList.contains('com-arvore') ? 'natal' : 'marca'];
+    const id = el.dataset.cena, v = nome.value.trim();
+    if (id === 'abertura') return v && temPlaca ? ['nome', { texto: v }] : [raiz.classList.contains('com-arvore') ? 'natal' : 'marca', {}];
+    if (id === 'comercial') return [id, { visao }];
+    if (id === 'estoque') return [id, { emPe, reposto }];
     if (id === 'encaixe') return [id, { etapa: +(el.dataset.passo || 0) }];
     if (id === 'solucoes') return [id, { icone }];
-    if (id === 'integracao') return [id, { etapa, dados: CENARIOS[cenario] }];
-    if (id === 'contato') return [id, { texto: empresa.value.trim() || 'sua empresa' }];
-    return [id];
+    if (id === 'integracao') return [id, { etapa, cenario, dados: CENARIOS[cenario] }];
+    if (id === 'contato') return [id, { texto: empresa.value.trim() || SUA }];
+    return [id, {}];
   }
   /* quando a seção não reserva lugar (no celular), a cena já espera no lugar da próxima */
   const lugarDe = s => s.lugar.offsetWidth ? s.lugar : lugarDe(secoes[secoes.indexOf(s) + 1]);
   const mostrar = (s, modo) => {
     const [id, props] = cenaDa(s.el), vez = secoes.indexOf(s);
     secoes.forEach((x, i) => x.el.classList.toggle('passou', i < vez));   // o texto que ficou para trás dá lugar à cena nova
-    palco.ir(id, lugarDe(s), props, modo);
+    const filme = peloFilme(id, props); if (palco && filme === (palco === cinema)) { passagem++; palco.ir(filme ? semNome(id) : id, lugarDe(s), props, modo); } else passarPara(filme, id, lugarDe(s), props);
   };
   /* Refaz a cena se a seção dela estiver em cartaz */
-  const atualizar = (id, modo) => { if (palco && palco.vivo && secaoAtual && secaoAtual.el.dataset.cena === id) mostrar(secaoAtual, modo); };
+  const atualizar = (id, modo) => { if (secaoAtual && secaoAtual.el.dataset.cena === id) mostrar(secaoAtual, modo); };
 
   function medirSecoes() {
     for (const s of secoes) s.y = s.el.getBoundingClientRect().top + scrollY;
-    if (X) { const r = secoes.find(s => s.el.id === 'estoque').lugar, deitada = r.clientWidth > r.clientHeight * 1.05, c = X.cenas.estoque; if (c.emPe === deitada) { c.emPe = !deitada; if (palco.cena === c) palco.ir('estoque', r, { emPe: c.emPe }, undefined, true); } }
+    const r = secoes.find(s => s.el.id === 'estoque').lugar, alta = r.clientWidth <= r.clientHeight * 1.05; if (alta !== emPe) { emPe = alta; atualizar('estoque'); }   // a estante acompanha o formato do lugar
   }
   let candidata = null, desde = 0, yAntes = scrollY, vel = 0;
   function vigiar(agora) {
-    if (!palco || !palco.vivo) return;
     requestAnimationFrame(vigiar);
     const y = scrollY; vel = vel * .8 + Math.abs(y - yAntes) * .2; yAntes = y;
     let c = secoes[0];
@@ -74,16 +77,18 @@
     if (c !== candidata) { candidata = c; desde = agora; }
     /* numa rolagem longa, só troca quando a página vai parar ali */
     if (c !== secaoAtual && (vel < innerHeight * .04 || agora - desde > 260)) { secaoAtual = c; mostrar(c); }
-    palco.cobrir(tampas.some(t => { const r = t.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }) || janela.open);
+    if (palco) palco.cobrir(tampas.some(t => { const r = t.getBoundingClientRect(); return r.top <= 0 && r.bottom >= innerHeight; }) || janela.open);
   }
   const tampas = todos('[data-tampa]');
 
   /* ---------- abertura: o título que recebe o nome da empresa ---------- */
 
-  const regua = document.createElement('span');
-  regua.setAttribute('aria-hidden', 'true');
-  regua.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;pointer-events:none;left:0;top:0';
-  q('.nome').append(regua);
+  /* a régua fica num estojo fechado: um nome comprido, nela, não alarga a página no celular */
+  const regua = document.createElement('span'), estojo = document.createElement('span');
+  estojo.setAttribute('aria-hidden', 'true');
+  estojo.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+  regua.style.cssText = 'position:absolute;left:0;top:0;white-space:pre';
+  estojo.append(regua); q('.nome').append(estojo);
   /* Nome comprido não quebra: a letra estreita até caber */
   function caber() {
     const cabe = nome.clientWidth - 6; let e = 103;
@@ -132,7 +137,7 @@
   todos('[data-visao]').forEach(b => b.addEventListener('click', () => {
     todos('[data-visao]').forEach(x => x.setAttribute('aria-pressed', x === b));
     q('#r-comercial').textContent = RESPOSTAS[b.dataset.visao];
-    if (palco && palco.vivo && palco.cena === X.cenas.comercial) palco.ir('comercial', null, { visao: b.dataset.visao }, 'mesmos'); else if (X) X.cenas.comercial.visao = b.dataset.visao;
+    visao = b.dataset.visao; atualizar('comercial', 'mesmos');
   }));
 
   /* ---------- EG Inventory: repor o que falta ---------- */
@@ -142,21 +147,17 @@
     rEstoque.textContent = cheio ? 'As 99 unidades do palete foram para a prateleira. Agora nenhum material está abaixo do mínimo.' : faltando;
     repor.textContent = cheio ? 'Desfazer a reposição' : 'Repor os seis materiais';
   }
-  function alternarEstoque() {
-    const c = X && X.cenas.estoque; if (!c) return;
-    const aqui = palco.vivo && palco.cena === c, cheio = !c.reposto;
-    if (cheio && aqui && !palco.parado) c.repor(); else if (aqui) palco.ir('estoque', null, { reposto: cheio }); else c.reposto = cheio;
-    palco.refazer(); dizerEstoque(cheio);
-  }
+  function alternarEstoque() { reposto = !reposto; atualizar('estoque'); dizerEstoque(reposto); }
   repor.addEventListener('click', alternarEstoque);
 
   /* ---------- EG Maintenance: dezembro, parada por parada ---------- */
 
-  const agora = q('#diario-agora'), somasNaTela = todos('[data-linha]');
+  const agora = q('#diario-agora'), somasNaTela = todos('[data-linha]'), TOTAIS = [267, 235, 442], LINHAS = ['Linha A', 'Linha B', 'Linha C'], MAQUINAS = ['Robô de solda', 'Transportador', 'Prensa', 'Unidade hidráulica'];
   function contarParada(p, somas) {
+    if (!somas) { somas = TOTAIS; agora.textContent = 'As 22 paradas do período.'; }
     somasNaTela.forEach((dd, l) => { dd.textContent = somas[l] + ' min'; dd.parentElement.classList.toggle('parou', !!p && p !== 'fim' && p.linha === l); });
     if (p === 'fim') agora.textContent = 'Fim do período: 22 paradas, 944 minutos. Recomeçando.';
-    else if (p) agora.textContent = `${+p.dia.slice(8)} de dezembro, ${X.LINHAS[p.linha]}: ${X.MAQUINAS[p.maquina].toLowerCase()} parado${p.maquina > 1 ? 'a' : ''} por ${p.min} min. Causa: ${p.causa.toLowerCase()}.`;
+    else if (p) agora.textContent = `${+p.dia.slice(8)} de dezembro, ${LINHAS[p.linha]}: ${MAQUINAS[p.maquina].toLowerCase()} parado${p.maquina > 1 ? 'a' : ''} por ${p.min} min. Causa: ${p.causa.toLowerCase()}.`;
   }
 
   /* ---------- soluções: cada situação monta uma forma ---------- */
@@ -320,11 +321,32 @@
   montarCenario();
   irParaEtapa(0);
 
-  /* ---------- mensagem para o Direct, com o letreiro ao vivo ---------- */
+  /* ---------- pedido de orçamento: vai por e-mail ou pelo Direct do Instagram ----------
+     O e-mail que recebe está no action do formulário e o endereço do Direct no botão, os dois no index.html. */
 
-  const form = q('#orcamento'), campo = nome => form.elements[nome];
+  const form = q('#orcamento'), campo = nome => form.elements[nome], enviar = q('#m-enviar'), recado = q('#m-recado'), erro = q('#m-erro'), ROTULO = enviar.textContent;
+  const v = c => campo(c).value.trim(), dizer = frase => { recado.classList.remove('inteiro'); recado.textContent = frase; };
+  form.noValidate = true;
   todos('[data-servico]').forEach(a => a.addEventListener('click', () => { campo('servico').value = a.dataset.servico; }));
 
+  const FALTA = { nome: 'o seu nome', projeto: 'o que você precisa', email: 'o seu e-mail' };
+  const emFrase = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0];
+  const marcar = (c, errado) => { campo(c).classList.toggle('falta', errado); if (errado) campo(c).setAttribute('aria-invalid', 'true'); else campo(c).removeAttribute('aria-invalid'); };
+  function conferir() {
+    const vazios = Object.keys(FALTA).filter(c => !v(c)), torto = !vazios.includes('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'));
+    for (const c in FALTA) marcar(c, vazios.includes(c) || (torto && c === 'email'));
+    erro.textContent = [vazios.length && `Falta escrever ${emFrase(vazios.map(c => FALTA[c]))}.`, torto && 'Confira o seu e-mail, ele parece incompleto.'].filter(Boolean).join(' ');
+    if (vazios.length || torto) campo(vazios[0] || 'email').focus();
+    return !vazios.length && !torto;
+  }
+  form.addEventListener('input', ev => { if (ev.target.name in FALTA) marcar(ev.target.name, false); erro.textContent = ''; });
+
+  /* A mensagem por extenso, com o que já foi preenchido */
+  function porExtenso() {
+    const quem = v('nome'), firma = v('empresa');
+    return ['Olá, EG Tech! Gostaria de solicitar um orçamento.', [quem ? `Meu nome é ${quem}${firma ? `, da ${firma}` : ''}.` : firma && `Sou da empresa ${firma}.`, `Tenho interesse em: ${v('servico')}.`].filter(Boolean).join('\n'),
+      v('projeto') && `O que eu preciso: ${v('projeto')}`, v('email') && `Podem me responder em ${v('email')}.`].filter(Boolean).join('\n\n');
+  }
   function copiar(texto) {
     const area = document.createElement('textarea');
     area.value = texto;
@@ -338,24 +360,40 @@
     if (copiou) return Promise.resolve();
     return navigator.clipboard ? navigator.clipboard.writeText(texto) : Promise.reject();
   }
-  form.addEventListener('submit', ev => { ev.preventDefault(); q('#m-enviar').click(); });
-  form.addEventListener('input', ev => { ev.target.classList.remove('falta'); q('#m-erro').textContent = ''; });
-  q('#m-enviar').addEventListener('click', ev => {
-    const nome = campo('nome'), projeto = campo('projeto');
-    const faltam = [nome, projeto].filter(c => !c.value.trim());
-    [nome, projeto].forEach(c => c.classList.toggle('falta', faltam.includes(c)));
-    if (faltam.length) {
-      ev.preventDefault();
-      q('#m-erro').textContent = faltam.length === 2 ? 'Falta escrever o seu nome e o que você precisa.' : faltam[0] === nome ? 'Falta escrever o seu nome.' : 'Falta contar o que você precisa.';
-      faltam[0].focus();
-      return;
-    }
-    const empresa = campo('empresa').value.trim();
-    const texto = `Olá, EG Tech! Gostaria de solicitar um orçamento.\nMeu nome é ${nome.value.trim()}${empresa ? `, da ${empresa}` : ''}.\nTenho interesse em: ${campo('servico').value}.\n\nO que eu preciso: ${projeto.value.trim()}`;
-    copiar(texto).then(
-      () => { q('#m-recado').textContent = 'Mensagem copiada. No Direct, é só colar e enviar.'; },
-      () => { q('#m-recado').textContent = 'O navegador não deixou copiar. Selecione o texto da mensagem e copie antes de abrir o Direct.'; }
-    );
+  /* O Instagram não recebe texto pronto por link: a mensagem vai copiada, e o link abre a conversa em outra aba */
+  q('#m-direct').addEventListener('click', () => {
+    for (const c in FALTA) marcar(c, false);
+    erro.textContent = '';
+    if (!['nome', 'empresa', 'projeto'].some(v)) return dizer('O Direct abriu em outra aba. É só escrever por lá.');
+    copiar(porExtenso()).then(() => dizer('Mensagem copiada. No Direct, é só colar e enviar.'), () => dizer('O navegador não deixou copiar. O Direct abriu em outra aba, escreva por lá.'));
+  });
+  /* Se o e-mail não sair daqui: a mesma mensagem, pronta para sair do e-mail de quem escreveu */
+  function oferecerSaida(assunto, texto) {
+    const para = form.action.split('/').pop(), p = document.createElement('p'), abre = document.createElement('a'), copia = document.createElement('button');
+    p.textContent = 'Não foi possível enviar daqui. A mensagem está pronta: mande do seu e-\u2060mail para ' + para + ' ou use o Direct.';
+    abre.className = 'botao leve'; abre.textContent = 'Abrir no meu e-mail'; abre.href = `mailto:${para}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
+    copia.type = 'button'; copia.className = 'ligacao'; copia.textContent = 'Copiar a mensagem';
+    copia.addEventListener('click', () => copiar(texto).then(() => { copia.textContent = 'Mensagem copiada'; }, () => { copia.textContent = 'O navegador não deixou copiar'; }));
+    recado.replaceChildren(p, abre, copia); recado.classList.add('inteiro');
+  }
+  let enviando = false;
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (enviando || !conferir()) return;
+    const quem = v('nome'), firma = v('empresa'), assunto = `Pedido de orçamento: ${quem}${firma ? `, da ${firma}` : ''}`;
+    const corta = new AbortController(), prazo = setTimeout(() => corta.abort(), 15000); let foi = false;
+    enviando = true; enviar.setAttribute('aria-disabled', 'true'); enviar.textContent = 'Enviando...'; dizer('');
+    try {
+      const r = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+        method: 'POST', signal: corta.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ _subject: assunto, _replyto: v('email'), _template: 'table', _captcha: 'false', _honey: v('_honey'), nome: quem, email: v('email'), empresa: firma || 'não informada', interesse: v('servico'), mensagem: v('projeto') })
+      });
+      foi = r.ok && String((await r.json()).success) === 'true';
+    } catch { /* sem internet, página aberta direto do arquivo ou serviço fora do ar */ }
+    clearTimeout(prazo); enviando = false; enviar.removeAttribute('aria-disabled'); enviar.textContent = ROTULO;
+    if (!foi) return oferecerSaida(assunto, porExtenso());
+    dizer(`Mensagem enviada. A resposta vai para ${v('email')}.`); campo('projeto').value = '';
+    if (palco && palco === vivo && palco.id === 'contato' && !palco.parado) X.cenas.contato.comemorar();
   });
   empresa.addEventListener('input', depois(320, () => atualizar('contato')));
 
@@ -383,45 +421,94 @@
   janela.addEventListener('click', ev => { if (ev.target === janela) janela.close(); });
   janela.addEventListener('close', () => { const f = q('iframe', janela); if (f) f.remove(); raiz.classList.remove('janela-aberta'); if (origem) origem.focus({ preventScroll: true }); });
 
-  /* ---------- liga o palco ---------- */
+  /* ---------- quem mostra as cenas ----------
+     Com placa de vídeo, o 3D é desenhado na hora. Sem ela, ou enquanto ela não dá conta, entram os filmes das mesmas cenas.
+     De um jeito ou de outro, a página não fica parada. */
 
-  const pausa = q('#pausa');
+  const MODO = (/[?&]3d=(\w+)/.exec(location.search) || [])[1] || '', tela = q('#tela'), pausa = q('#pausa');
+  let podeFilme = (() => { try { return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"'); } catch { return false; } })();
+  /* lento: a máquina não sustenta o 3D. emprestado: o filme só cobre uma espera, e o 3D volta na próxima cena */
+  let lento = podeFilme && (MODO === 'filme' || ((!!raiz.dataset.placa || lembrar('eg-filme') === '1') && MODO !== 'forcar' && MODO !== 'ver')), emprestado = false, aquecido = false, passagem = 0;
+
   pausa.addEventListener('click', () => {
     const v = pausa.getAttribute('aria-pressed') !== 'true';
     pausa.setAttribute('aria-pressed', v); q('span', pausa).textContent = v ? 'Retomar animação' : 'Pausar animação'; pausa.setAttribute('aria-label', q('span', pausa).textContent);
-    palco.pausar(v);
+    for (const quem of [vivo, cinema]) if (quem) quem.pausar(v);
   });
-  const semPalco = () => {
-    raiz.classList.remove('com-3d', 'palco-pronto'); raiz.dataset.tema = raiz.classList.contains('com-arvore') ? 'escuro' : 'claro';
-    agora.textContent = 'As 22 paradas do período.'; ['267', '235', '442'].forEach((m, l) => { somasNaTela[l].textContent = m + ' min'; somasNaTela[l].parentElement.classList.remove('parou'); });
-  };
+  const pausado = () => pausa.getAttribute('aria-pressed') === 'true';
 
-  /* As peças do 3D só são baixadas por quem vai usar, depois que a página já apareceu */
+  /* O letreiro com o nome da empresa não cabe num filme: é sempre desenhado na hora */
+  const letreiro = (id, props) => id === 'nome' || (id === 'contato' && props.texto !== SUA);
+  const semNome = id => id === 'nome' ? raiz.classList.contains('com-arvore') ? 'natal' : 'marca' : id;
+  function peloFilme(id, props) {
+    if (!podeFilme) return false;
+    if (!temPlaca || (vivo && vivo.perdida)) return true;
+    if (letreiro(id, props)) return false;
+    return lento || (emprestado && (!vivo || vivo.chegando));
+  }
+  /* Espera uma condição sem passar do prazo */
+  const ate = (teste, ms) => new Promise(ok => { const fim = performance.now() + ms, ver = () => teste() ? ok(true) : performance.now() > fim ? ok(false) : setTimeout(ver, 30); ver(); });
+  async function passarPara(filme, id, onde, props, ja) {
+    const vez = ++passagem;
+    const novo = filme ? await abrirCinema() : await abrir3D(); if (vez !== passagem) return;
+    if (filme) { novo.comecar(); novo.ir(semNome(id), onde, props, ja); await ate(() => novo.visivel || vez !== passagem || !podeFilme, palco ? 120000 : 15000); }
+    else { novo.retomar(lento); novo.ja(id, onde, props); await ate(() => novo.desenhou || vez !== passagem, 15000); }
+    if (vez !== passagem || (filme && !podeFilme)) return;
+    const antigo = palco; palco = novo; raiz.classList.add('palco-pronto'); raiz.classList.toggle('em-filme', filme);
+    if (!filme) { emprestado = false; aquecer(); }
+    const outro = filme ? vivo : cinema; if (outro && outro.vivo) setTimeout(() => { if (palco === novo) outro.largar(); }, antigo ? 450 : 0);
+  }
+  /* Prepara as próximas cenas em 3D enquanto a pessoa lê a atual */
+  function aquecer() { if (aquecido || lento) return; aquecido = true; vivo.aquecer(['comercial', 'estoque', 'manutencao', 'marketing', 'solucoes', ...X.ORDEM.map(i => 'solucoes:' + i), 'integracao', 'trafego', 'encaixe', 'contato', 'nome', 'marca', 'natal'].filter(i => i !== vivo.id)); }
+  /* Um vídeo não carregou: daqui em diante é o 3D, do jeito que der, ou as imagens */
+  function semFilme() { if (!podeFilme) return; podeFilme = lento = emprestado = false; if (!temPlaca) return semPalco(); const [id, props] = cenaDa(secaoAtual.el); passarPara(false, id, lugarDe(secaoAtual), props).catch(semPalco); }
+  /* O 3D pediu socorro: o filme da mesma cena assume do ponto em que ela está */
+  function socorrer(sempre) { if (!podeFilme || !secaoAtual || palco === cinema) return; if (sempre) { lento = true; guardar('eg-filme', '1'); } else emprestado = true; const [id, props] = cenaDa(secaoAtual.el); if (sempre && letreiro(id, props)) return vivo.retomar(true); passarPara(true, id, lugarDe(secaoAtual), props, !!palco).catch(() => {}); }
+
+  /* No primeiro acesso, a placa pode levar alguns segundos para preparar os materiais. Se o filme ficar pronto antes, ele entra primeiro */
+  async function cobrirEspera() {
+    if (palco) return; const c = await abrirCinema(); if (palco) return;
+    const [id, props] = cenaDa(secaoAtual.el); c.comecar(); c.ir(semNome(id), lugarDe(secaoAtual), props); await ate(() => palco || c.pronto || !podeFilme, 15000);
+    if (palco || !c.pronto) { if (palco !== c) c.largar(); return; }
+    emprestado = true; passagem++; palco = c; raiz.classList.add('palco-pronto', 'em-filme'); if (vivo) vivo.largar(); mostrar(secaoAtual);
+  }
+
+  /* As peças só são baixadas por quem vai usar, depois que a página já apareceu */
   const trazer = nome => new Promise((certo, errado) => { const s = document.createElement('script'); s.src = 'assets/js/' + nome; s.async = false; s.onload = certo; s.onerror = () => errado(new Error('não carregou ' + nome)); document.head.append(s); });
+  const umaVez = fazer => { let p = null; return () => p || (p = fazer()); }, rotulos = q('#rotulos');
+  const abrir3D = umaVez(async () => {
+    const letras = document.fonts ? Promise.race([Promise.all(['700 40px "EG Titulos"', '600 30px "EG Texto"'].map(f => document.fonts.load(f, 'EG Tech'))), new Promise(r => setTimeout(r, 2500))]) : 0;
+    await Promise.all(['three.js', 'letras.js', 'estudio.js', 'pecas.js', 'cenas.js', 'sistemas.js', 'servicos.js', 'palco.js'].map(trazer)); await letras;
+    const E = criarEstudio(tela, { guardar: MODO === 'forcar' }); X = criarCenas(E, criarPecas(E));
+    X.cenas.manutencao.aoMudar = contarParada;
+    X.cenas.estoque.clicar = m => { if (m === 99 && !reposto) { alternarEstoque(); return true; } return false; };
+    vivo = criarPalco(tela, E, X, { rotulos, dica: q('#dica'), aoCeder: () => socorrer(true), aoPerder: () => setTimeout(() => { if (vivo.perdida) socorrer(false); }, 600) });
+    if (pausado()) vivo.pausar(true);
+    if (MODO === 'forcar' || MODO === 'ver') Object.assign(window, { egPalco: vivo, egCenas: X, egEstudio: E });
+    return vivo;
+  });
+  const abrirCinema = umaVez(async () => {
+    await Promise.all(['filmes.js', 'cinema.js'].map(trazer));
+    const onde = document.createElement('div'); onde.id = 'cinema'; onde.setAttribute('aria-hidden', 'true'); tela.after(onde);
+    cinema = criarCinema(onde, { rotulos, aoParar: contarParada, aoFalhar: semFilme, seguintes: () => { if (!lento && temPlaca) return []; const i = secoes.indexOf(secaoAtual); return secoes.slice(i + 1, i + 3).map(s => cenaDa(s.el)); } });
+    if (pausado()) cinema.pausar(true);
+    if (MODO === 'filme') window.egCinema = cinema;
+    return cinema;
+  });
+
+  /* Nem 3D nem filme: cada seção fica com o próprio fundo e uma imagem da cena */
+  const semPalco = () => { raiz.classList.remove('com-3d', 'palco-pronto', 'em-filme'); raiz.dataset.tema = raiz.classList.contains('com-arvore') ? 'escuro' : 'claro'; contarParada(null); };
+
   async function ligar() {
     if (!raiz.classList.contains('com-3d')) { raiz.dataset.tema = raiz.classList.contains('com-arvore') ? 'escuro' : 'claro'; return; }
-    try {
-      const letras = document.fonts ? Promise.race([Promise.all(['700 40px "EG Titulos"', '600 30px "EG Texto"'].map(f => document.fonts.load(f, 'EG Tech'))), new Promise(r => setTimeout(r, 2500))]) : 0;
-      await Promise.all(['three.js', 'letras.js', 'estudio.js', 'pecas.js', 'cenas.js', 'sistemas.js', 'servicos.js', 'palco.js'].map(trazer)); await letras;
-      const tela = q('#tela'), E = criarEstudio(tela, { guardar: /[?&]3d=forcar/.test(location.search) });
-      /* sem placa de vídeo, começa no nível mais leve; se nem assim andar, o palco desiste e ficam as imagens */
-      if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }) && !/[?&]3d=forcar/.test(location.search)) E.ajustarNivel(0);
-      X = criarCenas(E, criarPecas(E));
-      X.cenas.manutencao.aoMudar = contarParada;
-      X.cenas.estoque.clicar = m => { if (m === 99 && !X.cenas.estoque.reposto) { alternarEstoque(); return true; } return false; };
-      palco = criarPalco(tela, E, X, { rotulos: q('#rotulos'), dica: q('#dica'), aoDesistir: semPalco });
-      prepararSolucoes();
-      if (parado.matches) pausa.hidden = true;
-      new ResizeObserver(depois(60, medirSecoes)).observe(q('main'));
-      medirSecoes();
-      let c = secoes[0]; for (const s of secoes) if (s.y - scrollY < innerHeight * .56) c = s;
-      secaoAtual = candidata = c; mostrar(c);
-      palco.passar(1 / 60, false);
-      raiz.classList.add('palco-pronto');
-      palco.comecar(); requestAnimationFrame(vigiar);
-      palco.aquecer(['nome', 'comercial', 'estoque', 'manutencao', 'marketing', 'solucoes', 'integracao', 'trafego', 'encaixe', 'contato', 'marca'].filter(id => X.cenas[id] !== palco.cena));
-      if (/[?&]3d=forcar/.test(location.search)) Object.assign(window, { egPalco: palco, egCenas: X, egEstudio: E });
-    } catch (e) { semPalco(); if (window.console) console.warn('EG Tech: página sem 3D.', e && e.message); }
+    prepararSolucoes(); if (parado.matches) pausa.hidden = true;
+    new ResizeObserver(depois(60, medirSecoes)).observe(q('main')); medirSecoes();
+    let c = secoes[0]; for (const s of secoes) if (s.y - scrollY < innerHeight * .56) c = s;
+    secaoAtual = candidata = c; requestAnimationFrame(vigiar);
+    const [id, props] = cenaDa(c.el), filme = peloFilme(id, props);
+    if (!filme && podeFilme) abrir3D().then(() => setTimeout(cobrirEspera, 1800), () => {});
+    try { await passarPara(filme, id, lugarDe(c), props); }
+    catch (e) { if (window.console) console.warn('EG Tech: cena indisponível.', e && e.message); if (!filme && podeFilme) { lento = true; await passarPara(true, id, lugarDe(secaoAtual), props).catch(semPalco); } else semPalco(); return; }
   }
   aoRolar();
   if (document.readyState === 'complete') ligar(); else addEventListener('load', ligar);

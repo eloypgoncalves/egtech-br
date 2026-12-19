@@ -17,6 +17,12 @@ function criarPecas(E) {
   /* mola amortecida: guarda posição e velocidade em o */
   function mola(o, alvo, forca, freio, dt) { const n = Math.ceil(dt / .012); for (let i = 0; i < n; i++) { o.v += ((alvo - o.x) * forca - o.v * freio) * dt / n; o.x += o.v * dt / n; } return o.x; }
 
+  /* ---------- movimento de espera ----------
+     Depois que a peça chega, ela continua viva. Todo movimento de espera cabe inteiro em 8 segundos e emenda
+     em si mesmo, sem tranco. onda: vai e volta k vezes nesse tempo. passa: um pulso que corre de x = 0 a x = 1 e descansa. */
+  const CICLO = 8, onda = (t, k = 1, fase = 0) => Math.sin(t / CICLO * PI2 * k + fase);
+  const passa = (t, x, largo = .14, parte = .5) => { const d = ((t / CICLO % 1) / parte * (1 + largo * 6) - largo * 3 - x) / largo; return Math.exp(-d * d); };
+
   /* ---------- materiais ---------- */
 
   const cor = c => c instanceof T.Color ? c : new T.Color(c);
@@ -246,5 +252,5 @@ function criarPecas(E) {
     return o;
   }
 
-  return { T, PI2, entre, suave, semente, sai, salta, mola, cor, laca, fosco, metal, aceso, vidro, contornos, area, contem, arredondar, solido, geometria, torno, arco, cantos, caixa, Caixas, esticar, tubo, pos, juntar, peca, grupo, pintura, pontos };
+  return { T, PI2, CICLO, entre, suave, semente, sai, salta, mola, onda, passa, cor, laca, fosco, metal, aceso, vidro, contornos, area, contem, arredondar, solido, geometria, torno, arco, cantos, caixa, Caixas, esticar, tubo, pos, juntar, peca, grupo, pintura, pontos };
 }

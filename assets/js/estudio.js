@@ -57,12 +57,13 @@ function criarEstudio(tela, opcoes) {
 
   /* Caixas de luz em volta, como num estúdio de fotografia: é o que o metal e o vidro refletem.
      Atrás e embaixo fica a mesma cor da página, para o contorno dos objetos se fundir com ela. */
+  let gerador = null;
   function ambiente({ parede, teto, fundo, chao, caixas }) {
     const s = new T.Scene(), placa = (cor, f, w, h, x, y, z) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(cor).multiplyScalar(f), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 1, 0); s.add(m); }, c = h => ({ value: new T.Color(h) });
     s.add(new T.Mesh(new T.SphereGeometry(40, 48, 24), new T.ShaderMaterial({ side: T.BackSide, uniforms: { a: c(teto), b: c(parede), f: c(fundo), g: c(chao) }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 p; uniform vec3 a,b,f,g; void main(){ vec3 d=normalize(p); vec3 c=mix(b,a,smoothstep(-.1,.9,d.y)); c=mix(c,f*1.5,smoothstep(.1,-.55,d.z)*(1.-smoothstep(.35,.8,d.y))); gl_FragColor=vec4(mix(c,g,smoothstep(.06,-.35,d.y)),1.); }' })));
     caixas.forEach(c => placa(...c));
-    const g = new T.PMREMGenerator(r), t = g.fromScene(s, .018, .1, 100).texture;
-    g.dispose(); s.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
+    const t = (gerador = gerador || new T.PMREMGenerator(r)).fromScene(s, .018, .1, 100).texture;   // o mesmo gerador serve aos quatro ambientes, para compilar uma vez só
+    s.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
     return t;
   }
   const prontos = {}, AMBIENTES = {
@@ -86,16 +87,18 @@ function criarEstudio(tela, opcoes) {
       gl_FragColor.rgb+=(granulo(gl_FragCoord.xy)-.5)/255.; }` });
   const matBorrao = new T.ShaderMaterial({ uniforms: { t: { value: null }, passo: { value: new T.Vector2() } }, depthTest: false, depthWrite: false, toneMapped: false, blending: T.NoBlending, vertexShader: VT, fragmentShader: `
     varying vec2 vUv; uniform sampler2D t; uniform vec2 passo;
-    void main(){ vec4 s=vec4(0.); float w=0.; for(int i=-8;i<=8;i++){ float x=float(i), k=exp(-x*x/26.); s+=texture2D(t,vUv+passo*x)*k; w+=k; } gl_FragColor=s/w; }` });
+    void main(){ vec4 s=texture2D(t,vUv); float w=1.; for(int i=0;i<4;i++){ float a=float(i)*2.+1., b=a+1., p=exp(-a*a/26.), q=exp(-b*b/26.), k=p+q; vec2 d=passo*(a*p+b*q)/k; s+=(texture2D(t,vUv+d)+texture2D(t,vUv-d))*k; w+=2.*k; } gl_FragColor=s/w; }` });
   function passar(mat, alvo) { folha.material = mat; r.setRenderTarget(alvo); r.render(soTela, camTela); }
   function borrar(a, b, dx, dy) { matBorrao.uniforms.t.value = a.texture; matBorrao.uniforms.passo.value.set(dx, 0); passar(matBorrao, b); matBorrao.uniforms.t.value = b.texture; matBorrao.uniforms.passo.value.set(0, dy); passar(matBorrao, a); }
   const alvo = (w, h, tipo, profundo) => new T.WebGLRenderTarget(w, h, { type: tipo, depthBuffer: !!profundo, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, samples: 0 });
 
   /* ---------- piso ---------- */
 
-  const R = 512;
+  let R = 512;
   const solA = alvo(R, R, T.UnsignedByteType), solB = alvo(R, R, T.UnsignedByteType), tocaA = alvo(R / 2, R / 2, T.UnsignedByteType, true), tocaB = alvo(R / 2, R / 2, T.UnsignedByteType);
-  let espA = alvo(4, 4, T.HalfFloatType, true), espB = alvo(4, 4, T.HalfFloatType);
+  const espA = alvo(4, 4, T.UnsignedByteType, true), espB = alvo(4, 4, T.UnsignedByteType);
+  /* O reflexo sai já nas cores da tela. Assim ele usa os mesmos programas do desenho principal, e a placa compila a metade */
+  espA.isXRRenderTarget = true; espA.texture.colorSpace = T.SRGBColorSpace; espA.texture.internalFormat = 'RGBA8';
   const quadrado = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const sombreado = new T.Mesh(quadrado, new T.ShadowMaterial({ color: 0x000000, opacity: 1 })); sombreado.receiveShadow = true; sombreado.layers.set(1); cena.add(sombreado);
   const camTopo = new T.OrthographicCamera(-1, 1, 1, -1, 0, 50); camTopo.layers.set(1); camTopo.up.set(0, 0, -1);
@@ -115,14 +118,13 @@ function criarEstudio(tela, opcoes) {
     vertexShader: 'varying vec3 vMundo; void main(){ vec4 p=modelMatrix*vec4(position,1.); vMundo=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: FUNDO + `
     varying vec3 vMundo; uniform sampler2D uSol,uToca,uEspelho; uniform mat4 uEspelhoVP; uniform vec3 uMapa,uTinta,uForca,uPoca,uPocaPos,uOlho;
-    vec3 neutro(vec3 c){ float s=.76,x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float d=1.-s,n=1.-d*d/(p+d-s); c*=n/p; float g=1.-1./(.15*(p-n)+1.); return mix(c,vec3(n),g); }
     void main(){
       vec3 c=fundo(gl_FragCoord.xy/uTela); vec2 q=(vMundo.xz-uMapa.xy)/(2.*uMapa.z)+.5, w=vMundo.xz-uPocaPos.xy;
       c+=uPoca*exp(-dot(w,w)/(uPocaPos.z*uPocaPos.z));
       float borda=1.-smoothstep(uMapa.z*.72,uMapa.z*.98,length(vMundo.xz-uMapa.xy));
       float s=texture2D(uSol,vec2(q.x,1.-q.y)).a*uForca.x*borda, t=texture2D(uToca,vec2(q.x,q.y)).a; t=min(1.,t*1.9)*uForca.y*borda;
       c*=mix(vec3(1.),uTinta,1.-(1.-s)*(1.-t));
-      if(uForca.z>0.){ vec4 e=uEspelhoVP*vec4(vMundo,1.); vec4 m=texture2D(uEspelho,e.xy/e.w*.5+.5); vec3 v=normalize(uOlho-vMundo); float f=uForca.z*(.4+.6*pow(1.-max(v.y,0.),2.))*(1.-smoothstep(uMapa.z*.42,uMapa.z*1.02,length(vMundo.xz-uMapa.xy))); m.a=clamp(m.a,0.,1.); c=c*(1.-m.a*f)+neutro(max(m.rgb,0.))*f; }
+      if(uForca.z>0.){ vec4 e=uEspelhoVP*vec4(vMundo,1.); vec4 m=texture2D(uEspelho,e.xy/e.w*.5+.5); vec3 v=normalize(uOlho-vMundo); float f=uForca.z*(.4+.6*pow(1.-max(v.y,0.),2.))*(1.-smoothstep(uMapa.z*.42,uMapa.z*1.02,length(vMundo.xz-uMapa.xy))); c=c*(1.-m.a*f)+sRGBTransferEOTF(vec4(m.rgb/max(m.a,.004),1.)).rgb*m.a*f; }
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       gl_FragColor.rgb+=(granulo(gl_FragCoord.xy)-.5)/255.;
@@ -162,7 +164,9 @@ function criarEstudio(tela, opcoes) {
   /* ---------- luz da cena ---------- */
 
   const linear = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
+  let luzAtual = null;
   function iluminar(l) {
+    luzAtual = l;
     cena.environment = prontos[l.ambiente] || (prontos[l.ambiente] = AMBIENTES[l.ambiente]()); cena.environmentIntensity = l.env;
     chave.color.set(l.corChave); chave.intensity = l.chave; chave.target.position.set(l.centro[0], 0, l.centro[1]); chave.position.set(...l.sol).normalize().multiplyScalar(40).add(chave.target.position);
     const k = chave.shadow.camera, al = l.alcance; k.left = k.bottom = -al; k.right = k.top = al; k.near = 5; k.far = 80; k.updateProjectionMatrix();
@@ -180,7 +184,7 @@ function criarEstudio(tela, opcoes) {
 
   /* ---------- tamanho e qualidade ---------- */
 
-  const NIVEIS = [{ escala: .8, mapa: 1024, espelho: false }, { escala: 1, mapa: 1024, espelho: false }, { escala: 1.35, mapa: 2048, espelho: true }, { escala: 2, mapa: 2048, espelho: true }, { escala: 3, mapa: 4096, espelho: true }];
+  const NIVEIS = [{ escala: .75, mapa: 1024, piso: 256, espelho: false }, { escala: 1, mapa: 1024, piso: 256, espelho: false }, { escala: 1.35, mapa: 2048, piso: 512, espelho: true }, { escala: 2, mapa: 2048, piso: 512, espelho: true }, { escala: 3, mapa: 4096, piso: 512, espelho: true }];
   let L = 1, A = 1, nivel = 2;
   function medir() {
     const q = NIVEIS[nivel], d = window.devicePixelRatio || 1, w = tela.clientWidth || 1, h = tela.clientHeight || 1;
@@ -191,9 +195,11 @@ function criarEstudio(tela, opcoes) {
     L = lw; A = la; r.setPixelRatio(1); r.setSize(L, A, false); comum.uTela.value.set(L, A);
     const e = Math.min(.5, 720 / A); espA.setSize(Math.max(2, Math.round(L * e)), Math.max(2, Math.round(A * e))); espB.setSize(espA.width, espA.height);
   }
+  function soltarSombra() { if (chave.shadow.map) { chave.shadow.map.dispose(); chave.shadow.map = null; } }
   function ajustarNivel(n) {
     if (n === nivel) return; nivel = n; const m = NIVEIS[n].mapa; chave.shadow.radius = n > 1 ? 1.25 : -1.1;
-    if (chave.shadow.mapSize.x !== m) { chave.shadow.mapSize.set(m, m); if (chave.shadow.map) { chave.shadow.map.dispose(); chave.shadow.map = null; } }
+    if (chave.shadow.mapSize.x !== m) { chave.shadow.mapSize.set(m, m); soltarSombra(); }
+    if (R !== NIVEIS[n].piso) { R = NIVEIS[n].piso; for (const a of [solA, solB]) a.setSize(R, R); for (const a of [tocaA, tocaB]) a.setSize(R / 2, R / 2); }
     L = 0; medir();
   }
 
@@ -201,31 +207,39 @@ function criarEstudio(tela, opcoes) {
 
   let vez = 0;
   const limpo = new T.Color(0, 0, 0), escondidas = [];
-  const pintar = () => { r.setRenderTarget(null); r.clear(); folha.material = matFundo; r.render(soTela, camTela); uAltura.value = A / 2; piso.visible = true; r.shadowMap.needsUpdate = true; r.render(cena, camera); piso.visible = false; };
+  const pintar = sombra => { r.setRenderTarget(null); r.clear(); folha.material = matFundo; r.render(soTela, camTela); uAltura.value = A / 2; piso.visible = true; r.shadowMap.needsUpdate = sombra; r.render(cena, camera); piso.visible = false; };
   /* O contato, o reflexo e a sombra no piso usam a sombra do quadro anterior; o desenho principal atualiza.
-     Quando a imagem vai ficar parada (sempre), o principal roda antes e depois, e tudo sai no mesmo instante. */
-  function desenhar(sempre) {
+     Quando a imagem vai ficar parada (sempre), o principal roda antes e depois, e tudo sai no mesmo instante.
+     Com imovel, só a câmera mudou: as sombras do quadro anterior continuam valendo. */
+  function desenhar(sempre, imovel) {
     if (r.getContext().isContextLost()) return;
     r.setClearColor(limpo, 0); sombreado.visible = piso.visible = false; r.shadowMap.needsUpdate = false;
-    if (sempre || !chave.shadow.map) pintar();
+    if (sempre || !chave.shadow.map) pintar(true);
     /* contato com o piso: visto de baixo, borrado */
-    if (sempre || vez % 2 === 0) { r.setRenderTarget(tocaA); r.clear(); comToca(() => r.render(cena, camBaixo)); borrar(tocaA, tocaB, 1.9 / 256, 1.9 / 256); borrar(tocaA, tocaB, .8 / 256, .8 / 256); }
-    sombrearPiso();
+    if (sempre || (vez % 2 === 0 && !imovel)) { r.setRenderTarget(tocaA); r.clear(); comToca(() => r.render(cena, camBaixo)); borrar(tocaA, tocaB, 1.9 / 256, 1.9 / 256); borrar(tocaA, tocaB, .8 / 256, .8 / 256); }
+    if (!imovel) sombrearPiso();
     const u = matPiso.uniforms, forca = u.uForca.value.z, temEspelho = NIVEIS[nivel].espelho && forca > .01;
     if (temEspelho) {
       raiz.traverseVisible(o => { if (o.userData.semReflexo) escondidas.push(o); }); for (const o of escondidas) o.visible = false;
       uAltura.value = espA.height / 2; r.setRenderTarget(espA); r.clear(); r.render(cena, espelho); borrar(espA, espB, 1.15 / espA.width, 1.15 / espA.height); for (const o of escondidas) o.visible = true; escondidas.length = 0;
       u.uEspelho.value = espA.texture;
     } else u.uForca.value.z = 0;
-    pintar();
-    u.uForca.value.z = forca; vez++;
+    pintar(!imovel);
+    u.uForca.value.z = forca; if (!imovel) vez++;
   }
   function sombrearPiso() { sombreado.visible = true; r.setRenderTarget(solA); r.clear(); r.render(cena, camTopo); sombreado.visible = false; borrar(solA, solB, 1.1 / R, 1.1 / R); }
 
-  /* Prepara os materiais de uma cena antes da hora, nas duas versões: tela e reflexo */
-  const paralelo = r.extensions.has('KHR_parallel_shader_compile');
-  function compilar(grupo) { if (!paralelo) return; for (const alvo of [espA, null]) { r.setRenderTarget(alvo); r.compileAsync(grupo, camera, cena).catch(() => {}); } r.setRenderTarget(null); }
-  function aquecerLuz() { for (const a in AMBIENTES) if (!prontos[a]) { prontos[a] = AMBIENTES[a](); return true; } return false; }
+  /* Compila os materiais de uma cena sem travar a página. Devolve uma promessa, cumprida quando dá para desenhar */
+  const paralelo = r.extensions.has('KHR_parallel_shader_compile'), prazo = ms => new Promise(ok => setTimeout(ok, ms)), feitas = new WeakSet();
+  r.compile(raiz, camera, cena);   // conta as luzes antes do primeiro desenho; sem isso, a sombra seria compilada duas vezes
+  function compilar(grupo) { let tem = 0; grupo.traverse(o => { if (o.material) tem++; }); if (!paralelo || !tem || feitas.has(grupo)) return null; feitas.add(grupo); r.setRenderTarget(null); return Promise.race([r.compileAsync(grupo, camera, cena).catch(() => {}), prazo(4000)]); }
+  function aquecerLuz() { for (const a in AMBIENTES) if (!prontos[a]) { prontos[a] = AMBIENTES[a](); return true; } if (gerador) { gerador.dispose(); gerador = null; } return false; }
 
-  return { T, r, cena, raiz, chave, contra, compilar, aquecerLuz, camera, raio, linear, NIVEIS, matToca, uAltura, apontar, mirar, projetar, iluminar, colorir, medir, ajustarNivel, desenhar, get nivel() { return nivel; }, get dist() { return dist; }, olho };
+  /* Quanto tempo um quadro leva de verdade, do processador à placa. Ler um ponto da tela obriga a placa a terminar */
+  function custo() { const gl = r.getContext(), p = new Uint8Array(4), ler = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); ler(); const a = performance.now(); desenhar(false); ler(); return (performance.now() - a) / 1000; }
+
+  /* A placa de vídeo reiniciou: o que estava guardado nela se perdeu e é refeito. O resto a biblioteca envia de novo */
+  function renascer() { gerador = null; for (const a in prontos) delete prontos[a]; chave.shadow.map = null; L = 0; medir(); if (luzAtual) iluminar(luzAtual); r.compile(raiz, camera, cena); }
+
+  return { T, r, cena, raiz, chave, contra, compilar, custo, renascer, aquecerLuz, camera, raio, linear, NIVEIS, matToca, uAltura, apontar, mirar, projetar, iluminar, colorir, medir, ajustarNivel, desenhar, get nivel() { return nivel; }, get dist() { return dist; }, olho };
 }

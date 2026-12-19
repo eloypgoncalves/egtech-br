@@ -5,14 +5,15 @@
 function criarPalco(tela, E, X, opcoes) {
   'use strict';
 
-  const { rotulos: camada, dica, aoTrocar, aoDesistir } = opcoes, { T, raio } = E;
+  const { rotulos: camada, dica, aoTrocar, aoCeder, aoPerder, aoVoltar } = opcoes, { T, raio } = E, { onda } = X.K;
   const raiz = document.documentElement, menos = matchMedia('(prefers-reduced-motion: reduce)'), dedo = matchMedia('(pointer: coarse)');
   const entre = (v, a, b) => Math.min(b, Math.max(a, v)), liso = t => t * t * t * (t * (t * 6 - 15) + 10);
   const mistura = (a, b, k) => typeof b === 'number' ? a + (b - a) * k : b.map((v, i) => a[i] + (v - a[i]) * k);
   const combina = (a, b, k) => { const r = {}; for (const c in b) r[c] = mistura(a[c] === undefined ? b[c] : a[c], b[c], k); return r; };
   const parado = () => pausado || menos.matches;
 
-  let cena = null, lugar = null, t = 0, pausado = false, coberto = false, vivo = true, refazer = true, avanco = 0;
+  let cena = null, lugar = null, t = 0, pausado = false, coberto = false, vivo = false, economico = false, desenhou = false, refazer = true, avanco = 0;
+  let chegando = false, perdida = false;              // chegando: a placa ainda está compilando a cena. perdida: a placa reiniciou
   let saida = null;                                   // pedido de troca, enquanto o objeto atual vai embora
   let vista = null, vistaDe = null, area = null, desvio = null, mix = 1;
   let luz = null, luzDe = null, luzPara = null, tema = '', tinge = 1;
@@ -48,7 +49,10 @@ function criarPalco(tela, E, X, opcoes) {
     E.raiz.scale.setScalar(1); E.raiz.rotation.y = 0; E.raiz.add(c.grupo);
     cena = c; if (onde) lugar = onde; Object.assign(c, props || {}); c.desde = 0; c.rotulos = null; c.montar(false); E.iluminar(c.luz);
     if (parado()) aparece(c);
-    vista = camera(c); mix = 1; desvio = null; mao.quente = -1; ritmo.espera = 40; ritmo.vistos = ritmo.seguidas = 0;
+    vista = camera(c); mix = 1; desvio = null; mao.quente = -1; perdoar(900);
+    /* os materiais são compilados sem travar a página; até lá, só o fundo aparece */
+    const espera = E.compilar(c.grupo); chegando = !!espera; E.raiz.visible = !chegando;
+    if (espera) espera.then(() => { if (cena !== c) return; chegando = false; E.raiz.visible = true; if (!parado()) c.desde = 0; perdoar(900); refazer = true; });
     escreverRotulos(); if (aoTrocar) aoTrocar(id, c); refazer = true;
   }
   /* o fundo muda de cor aos poucos, e o texto da página troca de cor junto */
@@ -72,7 +76,7 @@ function criarPalco(tela, E, X, opcoes) {
     for (const m of marcas) m.meia = m.s.offsetWidth / 2 + 6;
   }
   function moverRotulos() {
-    const some = !!saida || (cena.desde < .9 && !parado());
+    const some = !!saida || chegando || (cena.desde < .9 && !parado());
     camada.classList.toggle('some', some);
     if (some) return;
     for (const m of marcas) { const [x, y] = E.projetar(...m.p, m.lado); m.s.style.transform = `translate(${entre(x * LW, m.meia, LW - m.meia).toFixed(1)}px, ${(y * LH).toFixed(1)}px) translate(-50%, -50%)`; }
@@ -103,7 +107,7 @@ function criarPalco(tela, E, X, opcoes) {
   const apontado = () => { E.mirar(mao.x, mao.y); return cena.acertar ? cena.acertar(raio.ray) : -1; };
   const PLANO = new T.Plane(new T.Vector3(0, 0, 1), -.2), PONTO = new T.Vector3();
   function tocar() {
-    if (!cena || saida) return;
+    if (!cena || saida || chegando) return;
     const m = apontado();
     if (cena.dica && m >= 0) { mostrarDica(m); if (cena.clicar && cena.clicar(m)) return; }
     if (parado()) return;
@@ -128,44 +132,62 @@ function criarPalco(tela, E, X, opcoes) {
     const m = apontado(); mostrarDica(m); destacar(m);
   }
 
-  /* ---------- ritmo: a qualidade se ajusta à máquina ---------- */
+  /* ---------- ritmo: a qualidade se ajusta à máquina ----------
+     Engasgo passageiro não conta: troca de cena, preparo de material, volta de outra aba. E quadro atrasado só é culpa
+     do desenho se o desenho custa mesmo aquele tempo; senão é o navegador que está ocupado ou poupando bateria.
+     O 3D só cede o lugar quando, no nível mais leve, a máquina comprovadamente não dá conta. */
 
-  const forcado = /[?&]3d=forcar/.test(location.search), teto = (devicePixelRatio || 1) > 1.3 ? 4 : 3;
-  const ritmo = { tempos: [], desceu: false, lentas: 0, espera: 60, vistos: 0, seguidas: 0 };
+  const forcado = /[?&]3d=forcar/.test(location.search), TETO = (devicePixelRatio || 1) > 1.3 ? 4 : 3;
+  const ritmo = { tempos: [], soma: 0, folga: 0, teto: TETO, volta: 0, boas: 0, lentas: 0 };
+  function perdoar(ms) { ritmo.folga = Math.max(ritmo.folga, performance.now() + ms); ritmo.tempos = []; ritmo.soma = 0; }
   function medirRitmo(d) {
-    if (forcado) return;
-    /* três quadros seguidos muito demorados: nem espera a média. No nível mais leve, troca o 3D pelas imagens */
-    if (d > .2 && ++ritmo.vistos > 3) { if (++ritmo.seguidas > 2) { ritmo.seguidas = ritmo.vistos = 0; ritmo.desceu = true; if (E.nivel > 0) E.ajustarNivel(Math.max(0, E.nivel - 2)); else desistir(); } return; }
-    if (d <= .2) ritmo.seguidas = 0;
-    if (d > .4) return;
-    if (ritmo.espera > 0) { ritmo.espera--; return; }   // os primeiros quadros de uma cena ainda estão preparando materiais
-    ritmo.tempos.push(d); if (ritmo.tempos.length < 45) return;
-    const m = ritmo.tempos.sort((a, b) => a - b)[26]; ritmo.tempos = [];
-    if (m > 1 / 38) {
-      if (E.nivel > 0) { E.ajustarNivel(E.nivel - 1); ritmo.desceu = true; ritmo.espera = 20; }
-      else if (m > 1 / 13 && ++ritmo.lentas > 2) desistir();
-    } else if (m < 1 / 54 && !ritmo.desceu && E.nivel < teto) { E.ajustarNivel(E.nivel + 1); ritmo.espera = 20; }
+    const agora = performance.now();
+    if (forcado || agora < ritmo.folga) return;
+    if (d > 1) return perdoar(600);
+    ritmo.tempos.push(d); ritmo.soma += d; if (ritmo.soma < 1.3 || ritmo.tempos.length < 8) return;
+    const m = ritmo.tempos.sort((a, b) => a - b)[ritmo.tempos.length >> 1]; ritmo.tempos = []; ritmo.soma = 0;
+    if (m < 1 / 38) {
+      ritmo.lentas = 0; if (agora > ritmo.volta) ritmo.teto = TETO;
+      if (m < 1 / 54 && E.nivel < ritmo.teto && ++ritmo.boas > 1) { ritmo.boas = 0; E.ajustarNivel(E.nivel + 1); perdoar(500); }
+      return;
+    }
+    ritmo.boas = 0; const c = E.custo();
+    if (c < m * .55) return perdoar(5000);
+    if (E.nivel > 0) { ritmo.teto = E.nivel - 1; ritmo.volta = agora + 60000; E.ajustarNivel(m > 1 / 14 ? 0 : E.nivel - 1); return perdoar(500); }
+    if (c > 1 / 28 && ++ritmo.lentas > 1) ceder();
   }
-  function desistir() { vivo = false; dica.hidden = true; camada.replaceChildren(); if (aoDesistir) aoDesistir(); }
+  /* Logo na chegada, uma prova rápida. Quem não tem placa de vídeo não precisa esperar pela média */
+  function provar() {
+    if (forcado || !vivo || economico) return; if (chegando || perdida || document.hidden) return void setTimeout(provar, 400);
+    if (E.custo() < 1 / 12) return; E.ajustarNivel(0); ritmo.teto = 0; ritmo.volta = performance.now() + 60000; perdoar(500); E.custo(); if (E.custo() > 1 / 12) ceder();
+  }
+  /* Pede para os filmes assumirem. Enquanto eles não chegam, ou se não houver filme, continua desenhando como der: parar, nunca */
+  function ceder() { ritmo.lentas = 0; perdoar(20000); if (aoCeder) aoCeder(); }
+  function largar() { vivo = false; dica.hidden = true; marcas = []; tela.style.cursor = ''; }
+  /* poupar: máquina lenta, só desenha enquanto há o que mexer */
+  function retomar(poupar) {
+    economico = !!poupar; if (economico) { E.ajustarNivel(0); ritmo.teto = 0; ritmo.volta = Infinity; }
+    if (vivo) return; vivo = true; desenhou = false; perdoar(2000); antes = performance.now(); refazer = true; requestAnimationFrame(quadro);
+    if (!provado && !economico) { provado = true; setTimeout(provar, 1500); }
+  }
 
   /* ---------- cada quadro ---------- */
 
-  let antes = 0, pulou = 0, ultimaY = -1;
+  let antes = 0, ultimaY = -1, falhas = 0, provado = false;
   function quadro(agora) {
     if (!vivo) return;
     requestAnimationFrame(quadro);
-    if (!cena || document.hidden || coberto || !lugar) { antes = agora; return; }
+    if (!cena || document.hidden || coberto || !lugar || perdida) { antes = agora; perdoar(400); return; }
     const passou = (agora - antes) / 1000;
     const quieto = agora - mao.mexeu > 6000 && mix === 1 && tinge === 1 && !saida && scrollY === ultimaY && cena.desde > 5;
-    if (quieto && !pulou) { pulou = 1; return; }   // sem ninguém mexendo, desenha a metade dos quadros
+    if (quieto && (economico || passou < 1 / 34)) return;   // sem ninguém mexendo, 30 quadros por segundo bastam
     antes = agora;
-    if (!quieto && !pulou) medirRitmo(passou);
-    pulou = 0;
-    passar(Math.min(passou, 1 / 18), parado());
+    if (quieto || !desenhou || economico) perdoar(0); else medirRitmo(passou);
+    try { desenhou = passar(Math.min(passou, 1 / 18), parado()); falhas = 0; } catch (e) { if (++falhas === 5) { if (window.console) console.warn('EG Tech: cena interrompida.', e && e.message); ceder(); } }
   }
   function passar(dt, imovel) {
     const rolou = scrollY !== ultimaY; ultimaY = scrollY;
-    if (imovel && !rolou && mix === 1 && tinge === 1 && !saida && !refazer) { observar(); return; }
+    if (imovel && !rolou && mix === 1 && tinge === 1 && !saida && !refazer) { observar(); return false; }
     refazer = false;
 
     if (saida) {
@@ -182,26 +204,39 @@ function criarPalco(tela, E, X, opcoes) {
     if (!mao.aperta) { mao.giro += mao.solto * dt; mao.solto *= Math.exp(-dt * 3); mao.giro *= Math.exp(-dt * .55); }
     const puxa = imovel || dedo.matches ? 0 : 1, s = 1 - Math.exp(-dt * 4);
     mao.sx += (mao.x - mao.sx) * s; mao.sy += (mao.y - mao.sy) * s; mao.vx = mao.x - mao.ax; mao.vy = mao.y - mao.ay; mao.ax = mao.x; mao.ay = mao.y;
-    E.apontar({ ...vista, giro: vista.giro + (avanco - .5) * vista.balanco + (imovel ? 0 : Math.sin(t * .31) * .035) + (mao.sx - .5) * .16 * puxa + mao.giro, queda: entre(vista.queda + (mao.sy - .5) * .07 * puxa, .03, 1.2) }, area);
+    E.apontar({ ...vista, giro: vista.giro + (avanco - .5) * vista.balanco + (imovel ? 0 : onda(t) * .05) + (mao.sx - .5) * .16 * puxa + mao.giro, queda: entre(vista.queda + (imovel ? 0 : onda(t, 1, 1.4) * .012) + (mao.sy - .5) * .07 * puxa, .03, 1.2) }, area);
     E.colorir({ ...luz, haloPos: [area.x + area.l / 2, 1 - (area.y + area.a * .42), luz.haloPos[2], 0] });
 
-    if (!imovel) { t += dt; cena.desde += dt; E.mirar(mao.x, mao.y); if (cena.quadro && !saida) cena.quadro(t, dt, mao); }
+    if (chegando) t += dt;
+    else if (!imovel) { t += dt; cena.desde += dt; E.mirar(mao.x, mao.y); if (cena.quadro && !saida) cena.quadro(t, dt, mao); }
     else if (cena.apontar && cena.quadro) cena.quadro(t, 0, mao);
     observar();
     E.desenhar(imovel);
     moverRotulos();
+    return true;
   }
 
   function medirTela() { LW = tela.clientWidth || innerWidth; LH = tela.clientHeight || innerHeight; E.medir(); refazer = true; }
   new ResizeObserver(medirTela).observe(tela);
   medirTela();
-  tela.addEventListener('webglcontextlost', ev => { ev.preventDefault(); desistir(); });
+  /* A placa de vídeo pode reiniciar (o computador dormiu, trocou de placa, outro programa travou). O 3D espera e volta sozinho */
+  tela.addEventListener('webglcontextlost', ev => { ev.preventDefault(); perdida = true; if (aoPerder) aoPerder(); });
+  tela.addEventListener('webglcontextrestored', () => { E.renascer(); perdida = false; refazer = true; perdoar(2500); if (aoVoltar) aoVoltar(); });
 
-  /* Fabrica as outras cenas nas folgas do navegador, para nenhuma troca engasgar */
+  /* Fabrica as outras cenas nas folgas do navegador, uma por vez e só com a página quieta, para nenhuma troca engasgar.
+     'solucoes:painel' é a cena das soluções com um dos objetos dela */
   function aquecer(lista) {
-    const folga = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2500 }) : f => setTimeout(f, 180);
-    const proxima = () => { if (!vivo) return; if (E.aquecerLuz()) return void folga(proxima); const id = lista.shift(); if (!id) return; if (!X.cenas[id].pronta) { X.mostrar(id); E.compilar(X.cenas[id].grupo); } folga(proxima); };
-    folga(proxima);
+    const folga = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 200); let y = scrollY;
+    const depois = ms => setTimeout(() => folga(proxima), ms);
+    const proxima = () => {
+      if (!lista.length) return;
+      const rolando = scrollY !== y; y = scrollY; if (!vivo || rolando || chegando || saida || perdida || document.hidden) return depois(500);
+      perdoar(500); if (E.aquecerLuz()) return depois(160);
+      const [id, parte] = lista.shift().split(':'), c = X.cenas[id]; let e = null;
+      if (!c.pronta) { X.mostrar(id); e = E.compilar(c.grupo); } else if (parte) e = E.compilar(c.objeto(parte).fora);
+      if (e) e.then(() => depois(120)); else depois(120);
+    };
+    depois(600);
   }
   /* Adianta o tempo sem desenhar o caminho. Serve para fotografar as cenas */
   function adiantar(seg) {
@@ -212,10 +247,12 @@ function criarPalco(tela, E, X, opcoes) {
   }
 
   return {
-    adiantar, aquecer, ir, quadro, passar, medirTela, aparece, tocar, mao,
-    comecar() { antes = performance.now(); requestAnimationFrame(quadro); },
+    adiantar, aquecer, ir, quadro, passar, medirTela, aparece, tocar, mao, ritmo, largar, retomar,
+    /* mostra a cena direto, sem esperar a anterior sair */
+    ja(id, onde, props) { saida = null; if (X.cenas[id] === cena) return ir(id, onde, props); tingir(X.cenas[id]); entrar({ id, onde, props }); },
+    get id() { const c = saida ? X.cenas[saida.id] : cena; return c ? c.id : ''; }, get desenhou() { return desenhou && !chegando; },
     pausar(v) { pausado = v; if (v && saida) { const p = saida; saida = null; entrar(p); } if (v && cena) { mix = 1; if (tinge < 1) { tinge = 1; luz = luzPara; raiz.dataset.tema = tema; } if (cena.desde < 4) aparece(cena); } refazer = true; },
     cobrir(v) { coberto = v; },
-    get cena() { return saida ? X.cenas[saida.id] : cena; }, get naTela() { return cena; }, get pausado() { return pausado; }, get parado() { return parado(); }, get vivo() { return vivo; }, refazer() { refazer = true; }
+    get cena() { return saida ? X.cenas[saida.id] : cena; }, get naTela() { return cena; }, get pausado() { return pausado; }, get parado() { return parado(); }, get vivo() { return vivo; }, get chegando() { return chegando; }, get perdida() { return perdida; }, refazer() { refazer = true; }
   };
 }

@@ -4,7 +4,20 @@ COMO PUBLICAR
 Envie todo o conteúdo desta pasta para a hospedagem, mantendo as subpastas.
 A página inicial é o index.html. Não precisa de instalação, banco de dados nem licença paga.
 É HTML, CSS e JavaScript. A única biblioteca é a three.js, gratuita (licença MIT), que já vai
-na pasta: o site não busca nada em servidores de fora.
+na pasta. O site só fala com um servidor de fora quando alguém envia o formulário de contato.
+
+PARA RECEBER OS PEDIDOS POR E-MAIL (uma vez só)
+1. Com o site já no ar, no seu domínio, preencha o formulário de contato e clique em "Enviar por e-mail".
+2. O serviço FormSubmit manda um e-mail de ativação para egtechbrasil@gmail.com. Olhe também o spam.
+3. Clique no botão de ativação desse e-mail e envie um segundo teste. Ele deve chegar.
+Esse primeiro envio serve só para ativar: a página vai dizer que não foi possível enviar.
+O envio não funciona com o arquivo aberto direto do computador, só com o site publicado.
+Para trocar o endereço que recebe, procure por "egtechbrasil@gmail.com" no index.html e ative de novo.
+O FormSubmit guarda uma cópia das mensagens por 30 dias. Isso está escrito embaixo do formulário.
+
+DIRECT DO INSTAGRAM
+O botão "Abrir o Direct do Instagram" copia a mensagem do formulário e abre a conversa com @egtech.br.
+Não precisa ativar nada. Para trocar o perfil, procure por "ig.me/m/egtech.br" no index.html.
 
 ANTES DE PUBLICAR
 No index.html, troque  content="assets/img/compartilhar.jpg"  pelo endereço completo,
@@ -12,8 +25,9 @@ por exemplo  content="https://www.seudominio.com.br/assets/img/compartilhar.jpg"
 Sem isso, a imagem não aparece quando o link é enviado no WhatsApp.
 
 O QUE É CADA ARQUIVO
-index.html                textos da página inicial
+index.html                textos da página inicial e endereço que recebe o formulário
 assets/css/site.css       aparência
+assets/js/site.js         menu, formulário, integração e ligação com as cenas
 assets/js/three.js        biblioteca de 3D (licença em three-LICENSE.txt)
 assets/js/letras.js       contorno das letras, para o letreiro com o nome da empresa
 assets/js/estudio.js      câmera, luzes, sombra e reflexo
@@ -22,10 +36,19 @@ assets/js/cenas.js        Natal, marca e letreiros; as cores de tudo ficam no co
 assets/js/sistemas.js     gráfico de vendas, estante, engrenagens e balança
 assets/js/servicos.js     os nove objetos das soluções, fichas, funil e quebra-cabeça
 assets/js/palco.js        câmera, mouse, toque e troca de cena
-assets/js/site.js         menu, formulário, integração e ligação com as cenas
-assets/img/cenas/         imagens usadas quando o navegador não tem 3D
+assets/filmes/            as mesmas cenas em vídeo, para computador sem placa de vídeo
+assets/js/cinema.js       toca os vídeos; filmes.js é a ficha de cada um
+assets/img/cenas/         imagens usadas quando não há 3D nem vídeo
 demonstracoes/            os quatro sistemas, com dados fictícios
 assets/img/*.svg          o logo em vetor, em versões para fundo claro e escuro
+
+SOBRE AS CENAS
+Com placa de vídeo, o 3D é desenhado na hora e a qualidade se ajusta à velocidade do aparelho.
+Sem placa, ou se ela não der conta, entram os vídeos das mesmas cenas. Quem tem placa não baixa os vídeos,
+a não ser o da primeira cena, se o 3D demorar a ficar pronto. O mais pesado, o das máquinas, tem 7 MB e toca enquanto baixa.
+Quem usa a opção "reduzir movimento" do sistema vê as cenas paradas. O botão de pausa congela tudo.
+Os números das cenas saem dos mesmos dados fictícios dos quatro sistemas.
+Se você mudar uma cena no código, o vídeo dela continua mostrando a versão antiga.
 
 NATAL
 A árvore e a mensagem de boas festas aparecem sozinhas de 1º de dezembro de 2026
@@ -35,12 +58,8 @@ Para usar no ano que vem, troque as datas no começo do index.html (procure por 
 e o texto da mensagem (procure por "Boas festas").
 
 PARA TESTAR
-?3d=nao   mostra a versão sem 3D, a mesma que aparece em navegadores antigos.
-
-SOBRE O 3D
-A qualidade se ajusta sozinha à velocidade de cada aparelho. Quem usa a opção
-"reduzir movimento" do sistema vê as cenas paradas. O botão de pausa congela tudo.
-Os números das cenas saem dos mesmos dados fictícios dos quatro sistemas.
+?3d=filme   mostra a versão em vídeo.
+?3d=nao     mostra a versão só com imagens, a mesma que aparece em navegadores antigos.
 
 Fonte: Google Sans Flex, licença aberta SIL OFL (assets/fonts/OFL.txt).
 
